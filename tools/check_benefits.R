@@ -1,11 +1,20 @@
-# Integration check against a feature API on localhost, using only synthetic cases.
-# Rscript tools/check_benefits.R 18869
-port <- as.integer(commandArgs(trailingOnly = TRUE)[1L])
-stopifnot(!is.na(port), port > 0L, port < 65536L)
+# Synthetic fixtures only. Never point this check at an arbitrary host.
+args <- commandArgs(trailingOnly = TRUE)
+if (identical(args, "--staging")) {
+  origin <- "https://georgia-civic-data-staging.up.railway.app/api/v1"
+} else if (length(args) == 1L && grepl("^[0-9]{1,5}$", args) &&
+           as.integer(args) %in% 1:65535) {
+  origin <- sprintf("http://127.0.0.1:%d/api/v1", as.integer(args))
+} else {
+  stop("Use Rscript tools/check_benefits.R PORT or --staging", call. = FALSE)
+}
+# Check the public catalog before transmitting even synthetic estimates.
+stopifnot(system2("python3", c("tools/generate_benefits.py", "--check",
+                              "--catalog", paste0(origin, "/benefits"))) == 0L)
 pkgload::load_all(quiet = TRUE)
 local({
   testthat::local_mocked_bindings(
-    gcd_base_url = sprintf("http://127.0.0.1:%d/api/v1", port),
+    gcd_base_url = origin,
     .package = "georgiacivicdata"
   )
   cases <- jsonlite::fromJSON("tests/testthat/fixtures/benefits.json", simplifyVector = FALSE)
@@ -26,6 +35,13 @@ local({
     }
     message(program, " ", typed$status)
   }
+  ssi <- cases[[which(vapply(cases, function(x) x$benefit == "ssi_federal", logical(1)))]]
+  january <- ssi$facts
+  january$as_of <- "2027-01-01"
+  dates <- data.frame(as_of = c(ssi$facts$as_of, january$as_of))
+  january$as_of <- NULL
+  rollover <- do.call(gcd_estimate_ssi, c(list(data = dates), january))
+  stopifnot(identical(rollover$estimated_benefit_usd, c(994, 1029)))
   stopifnot("children[].age_band" %in% gcd_benefit_inputs("ga_caps")$field,
             gcd_benefit_coverage("snap", "2027-01-01")$status == "available")
   partial <- gcd_assess_benefit("wic_produce", state = "GA", as_of = "2027-01-01",
