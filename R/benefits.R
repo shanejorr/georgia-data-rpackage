@@ -77,7 +77,9 @@ gcd_benefit_inputs <- function(benefit) {
       prop <- obj$properties[[name]]
       parts <- benefit_parts(prop, schema)
       kinds <- vapply(parts, function(x) x$format %||% x$type %||% "any", "")
-      choices <- unlist(lapply(parts, function(p) p$enum %||% p$const))
+      choices <- unlist(lapply(parts, function(p) {
+        p$enum %||% p$const %||% p$items$enum
+      }))
       rows[[length(rows) + 1L]] <<- list(
         field = paste0(prefix, name),
         type = paste(unique(kinds), collapse = " | "),
@@ -293,7 +295,8 @@ gcd_assess_benefit <- function(benefit, ..., include_trace = FALSE) {
 }
 
 benefit_result <- function(records) {
-  money <- c("owner_payment_usd", "utility_reimbursement_usd", "estimated_benefit_usd")
+  money <- c("payment_standard_usd", "utility_allowance_usd", "owner_payment_usd",
+             "utility_reimbursement_usd", "estimated_benefit_usd")
   result <- c("status", "reason", "ruleset_id", "amount_period", "source_ids", money)
   # Different chunks can have different numbers of flattened child columns.
   fields <- unique(unlist(lapply(records, names)))
@@ -309,7 +312,7 @@ benefit_result <- function(records) {
   })
   df <- records_to_tibble(records, fields, list_cols = "source_ids")
   types <- c(case_id = "string", unit_zip = "string", ruleset_id = "string",
-             submitted_ruleset_id = "string", stats::setNames(rep("number", 3), money))
+             submitted_ruleset_id = "string", stats::setNames(rep("number", length(money)), money))
   apply_schema_types(df, types)
 }
 
@@ -360,8 +363,9 @@ estimate_cases <- function(benefit, facts, data, typed) {
 #'   for nested records. Requests contain up to 1,000 rows each.
 #' @returns A tibble with submitted fields, `status`, `reason`, `ruleset_id`,
 #'   `amount_period`, a `source_ids` list-column and `estimated_benefit_usd`.
-#'   Rows retain input order. Voucher results also report owner payments
-#'   and utility reimbursements. Only `estimated` and `ineligible` resolve an
+#'   Rows retain input order. Voucher results also report the applicable payment
+#'   standard, utility allowance, owner payments and utility reimbursements.
+#'   Only `estimated` and `ineligible` resolve an
 #'   amount. For `needs_input`, `invalid_input` or `unavailable_rules`, keep
 #'   the amount missing. Never replace it with zero.
 #' @family benefits

@@ -82,6 +82,8 @@ def description(name, node, schema):
     for part in variants(node, schema):
         options.extend(part.get("enum", []))
         detail = part.get("items", part)
+        if "items" in part:
+            options.extend(detail.get("enum", []))
         for obj in variants(detail, schema):
             if "properties" in obj:
                 text += " Record fields include " + ", ".join(obj["properties"]) + "."
@@ -130,6 +132,8 @@ def kind(node, schema):
     if part.get("format") == "date":
         return "Date or character"
     if part["type"] == "array" and "$ref" not in part["items"]:
+        if part["items"].get("type") == "string":
+            return "Character vector or list"
         return "Numeric vector or list"
     return {
         "string": "Character", "number": "Numeric or decimal text", "boolean": "Logical",

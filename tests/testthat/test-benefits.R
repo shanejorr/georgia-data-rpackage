@@ -56,6 +56,8 @@ test_that("live input discovery includes nested paths, choices and empty schemas
   i <- match("children[].age_band", caps$field)
   expect_true(caps$required[i])
   expect_true("school" %in% caps$choices[[i]])
+  housing <- gcd_benefit_inputs("hcv_tenant_based")
+  expect_true("heat_pump" %in% housing$choices[[match("utility_services", housing$field)]])
   wic <- gcd_benefit_inputs("wic_produce")
   expect_true("child" %in% wic$choices[[match("issued_package", wic$field)]])
   expect_equal(nrow(gcd_benefit_inputs("ga_liheap_heating")), 0)

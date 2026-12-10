@@ -35,6 +35,15 @@ local({
     }
     message(program, " ", typed$status)
   }
+  housing <- gcd_estimate_hcv(
+    as_of = "2027-01-01", state = "GA", administering_pha = "GA-AH",
+    standard_type = "ordinary_current", confirmed_ah_terms = TRUE,
+    documented_payment_standard = 1700, documented_ttp = 360, contract_rent = 1400,
+    unit_bedrooms = 2, utility_building_type = "multifamily",
+    confirmed_utility_schedule = TRUE, utility_services = c("heat_electric", "other_electric")
+  )
+  stopifnot(housing$payment_standard_usd == 1700, housing$utility_allowance_usd == 85,
+            housing$estimated_benefit_usd == 1125)
   ssi <- cases[[which(vapply(cases, function(x) x$benefit == "ssi_federal", logical(1)))]]
   january <- ssi$facts
   january$as_of <- "2027-01-01"

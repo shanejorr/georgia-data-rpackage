@@ -19,8 +19,9 @@ for nested records. Requests contain up to 1,000 rows each.}
 \value{
 A tibble with submitted fields, \code{status}, \code{reason}, \code{ruleset_id},
 \code{amount_period}, a \code{source_ids} list-column and \code{estimated_benefit_usd}.
-Rows retain input order. Voucher results also report owner payments
-and utility reimbursements. Only \code{estimated} and \code{ineligible} resolve an
+Rows retain input order. Voucher results also report the applicable payment
+standard, utility allowance, owner payments and utility reimbursements.
+Only \code{estimated} and \code{ineligible} resolve an
 amount. For \code{needs_input}, \code{invalid_input} or \code{unavailable_rules}, keep
 the amount missing. Never replace it with zero.
 }

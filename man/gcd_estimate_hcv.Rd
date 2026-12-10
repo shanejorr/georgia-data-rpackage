@@ -12,6 +12,17 @@ gcd_estimate_hcv(
   case_id = NULL,
   ruleset_id = NULL,
   administering_pha = NULL,
+  documented_payment_standard = NULL,
+  confirmed_ah_terms = NULL,
+  prior_payment_standard = NULL,
+  confirmed_hadc_continuity = NULL,
+  hadc_increase_due = NULL,
+  utility_building_type = NULL,
+  utility_services = NULL,
+  confirmed_utility_schedule = NULL,
+  dca_utility_region = NULL,
+  dca_utility_bedrooms = NULL,
+  dca_utility_rounding = NULL,
   confirmed_hadc_jurisdiction = NULL,
   unit_zip = NULL,
   unit_county = NULL,
@@ -46,8 +57,61 @@ cases. Avoid personal identifiers.}
 \item{ruleset_id}{Character. Optional release ID returned by coverage or an
 earlier assessment.}
 
-\item{administering_pha}{Character. Authority after portability, such as
-GA-DCA or GA-HADC.}
+\item{administering_pha}{Character. Administering authority after
+portability. Use GA-DCA, GA-HADC or GA-AH.}
+
+\item{documented_payment_standard}{Numeric or decimal text. Atlanta
+Housing's applicable monthly payment standard for this unit and voucher,
+in dollars.}
+
+\item{confirmed_ah_terms}{Logical. Has Atlanta Housing approved this tenancy
+and confirmed its standard, tenant payment and the ordinary
+lesser-of-gross-rent-or-standard subsidy method after any Moving to Work
+exceptions and initial share test?}
+
+\item{prior_payment_standard}{Numeric or decimal text. HADC monthly standard
+in use immediately before the applicable table change, including any
+earlier protection.}
+
+\item{confirmed_hadc_continuity}{Logical. Has HADC confirmed the same
+assistance contract and unchanged voucher size across this schedule
+change, with no intervening unresolved change?}
+
+\item{hadc_increase_due}{Logical. Since the increase, has a gross rent
+increase raising the family share, a regular or interim reexamination, or
+the first anniversary taken effect?}
+
+\item{utility_building_type}{Character. Agency worksheet category. HADC and
+Atlanta use multifamily or single_family. Only HADC has energy_efficient.
+DCA distinguishes low_rise, high_rise, manufactured, duplex, townhouse and
+single_family. Choices include single_family, multifamily,
+energy_efficient, high_rise, low_rise, manufactured, duplex, townhouse.}
+
+\item{utility_services}{Character vector or list. Complete list of
+agency-confirmed tenant-paid worksheet rows, including applicable fixed
+fees once. Exclude owner-paid services. Use an empty list for none. Supply
+this or the documented allowance. Choices include heat_gas, heat_electric,
+heat_pump, heat_bottle, heat_oil_or_bottle, cook_gas, cook_electric,
+cook_bottle, other_electric, air_conditioning, water_heat_gas,
+water_heat_electric, water_heat_bottle, water_heat_oil_or_bottle, water,
+sewer, trash, range, refrigerator, electric_fee, gas_fee.}
+
+\item{confirmed_utility_schedule}{Logical. Did the agency confirm this
+standard worksheet for this unit and date, all selected services and fixed
+fees, and any rounding? For HADC this includes use of the printed bedroom
+columns and the annual revision date. Excludes site-specific and
+accommodation schedules.}
+
+\item{dca_utility_region}{Character. Region confirmed by DCA for this
+utility calculation. Choices include north, south.}
+
+\item{dca_utility_bedrooms}{Whole number. DCA-confirmed bedroom column for
+the utility worksheet, from 0 to 6.}
+
+\item{dca_utility_rounding}{Character. DCA-confirmed half-up rounding of
+each row to dollars, the total to dollars, or the total to cents. No
+default method is assumed. Choices include each_dollar, total_dollar,
+total_cent.}
 
 \item{confirmed_hadc_jurisdiction}{Logical. Has HADC confirmed that it
 serves the proposed unit?}
