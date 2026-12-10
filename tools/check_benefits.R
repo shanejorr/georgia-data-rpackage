@@ -1,0 +1,46 @@
+# Integration check against a feature API on localhost, using only synthetic cases.
+# Rscript tools/check_benefits.R 18869
+port <- as.integer(commandArgs(trailingOnly = TRUE)[1L])
+stopifnot(!is.na(port), port > 0L, port < 65536L)
+pkgload::load_all(quiet = TRUE)
+local({
+  testthat::local_mocked_bindings(
+    gcd_base_url = sprintf("http://127.0.0.1:%d/api/v1", port),
+    .package = "georgiacivicdata"
+  )
+  cases <- jsonlite::fromJSON("tests/testthat/fixtures/benefits.json", simplifyVector = FALSE)
+  stopifnot(all(vapply(cases, function(x) x$benefit, "") %in% gcd_benefits()$benefit_id))
+  for (case in cases) {
+    program <- case$benefit
+    fn <- get(paste0("gcd_", case$wrapper))
+    typed <- do.call(fn, case$facts)
+    generic <- do.call(gcd_estimate_benefit, c(list(benefit = program), case$facts))
+    single <- do.call(gcd_assess_benefit, c(list(benefit = program), case$facts))
+    stopifnot(identical(typed, generic), typed$status == single$status)
+    if (is.null(case$amount)) {
+      stopifnot(typed$status == "unavailable_rules", is.na(typed$estimated_benefit_usd))
+    } else {
+      stopifnot(typed$status == "estimated", typed$estimated_benefit_usd == case$amount,
+                single$estimated_benefit_usd == case$amount,
+                identical(typed$source_ids[[1]], unlist(single$source_ids)))
+    }
+    message(program, " ", typed$status)
+  }
+  stopifnot("children[].age_band" %in% gcd_benefit_inputs("ga_caps")$field,
+            gcd_benefit_coverage("snap", "2027-01-01")$status == "available")
+  partial <- gcd_assess_benefit("wic_produce", state = "GA", as_of = "2027-01-01",
+                                issued_package = "child")
+  stopifnot(partial$questions[[1]]$field == "substitution")
+  mixed <- gcd_estimate_wic(
+    data = data.frame(issued_package = c("child", NA, "invalid")),
+    state = "GA", as_of = "2027-01-01", substitution = "none"
+  )
+  stopifnot(identical(mixed$status, c("estimated", "needs_input", "invalid_input")),
+            all(is.na(mixed$estimated_benefit_usd[2:3])))
+  ids <- sprintf("%05d", 1:1001)
+  many <- gcd_estimate_wic(data = data.frame(case_id = ids), state = "GA",
+                           as_of = as.Date("2027-01-01"), issued_package = "child",
+                           ruleset_id = partial$ruleset_id, substitution = "none")
+  stopifnot(identical(many$case_id, ids), all(many$estimated_benefit_usd == 27))
+  message("Verified 1,001 ordered rows and a pinned follow-up.")
+})

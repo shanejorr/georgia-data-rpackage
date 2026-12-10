@@ -1,6 +1,6 @@
 Package: georgiacivicdata
 Title: Access Public Data from 'Georgia Civic Data'
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: 
     person("Shane", "Orr", , "shane@georgiacivicdata.org", role = c("aut", "cre", "cph"))
 Description: A client for the 'Georgia Civic Data' REST API (documented at
@@ -13,7 +13,9 @@ Description: A client for the 'Georgia Civic Data' REST API (documented at
     frames with place names beside codes and columns typed from each
     dataset's schema. Also returns school attendance zones and district
     boundaries as 'sf' objects, and finds the county, tract, school
-    district and zoned schools for points or street addresses.
+    district and zoned schools for points or street addresses. Check
+    Georgia benefit program coverage, assess partial cases and estimate
+    benefits for one or many households.
 License: MIT + file LICENSE
 URL: https://georgiacivicdata.org/r/,
     https://github.com/shanejorr/georgia-data-rpackage

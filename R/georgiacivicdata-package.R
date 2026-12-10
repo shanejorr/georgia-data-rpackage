@@ -34,6 +34,13 @@
 #' - [gcd_locate()]: the county, tract, block group, district and zoned
 #'   schools for points or street addresses.
 #'
+#' **Georgia benefits**
+#' - [gcd_benefits()], [gcd_benefit_inputs()] and [gcd_benefit_coverage()]
+#'   describe programs, facts and dated schedules.
+#' - [gcd_estimate_benefit()] estimates one or many cases. Each program
+#'   also has a shortcut, such as [gcd_estimate_snap()].
+#' - [gcd_assess_benefit()] returns questions and private calculations.
+#'
 #' **Utilities**
 #' - [gcd_meta()] and [gcd_citation()]: the metadata and citation that
 #'   travel with results.

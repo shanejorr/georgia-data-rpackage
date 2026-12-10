@@ -33,6 +33,9 @@ jobs:
           extra-packages: any::testthat, local::.
           needs: check
 
+      - name: Check live calculator input schemas
+        run: python3 tools/generate_benefits.py --check --catalog https://georgiacivicdata.org/api/v1/benefits
+
       - name: Run the live tests
         run: testthat::test_local(filter = "live", stop_on_failure = TRUE, reporter = "check")
         shell: Rscript {0}

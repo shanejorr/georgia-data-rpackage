@@ -235,6 +235,26 @@ gcd_locate(address = "206 Washington St SW, Atlanta, GA 30334")[
 ]
 ```
 
+## Estimate Georgia benefits
+
+The calculator requires a deployment with the benefits routes. A full
+monthly WIC child package with no exchange has a $27 produce credit in
+this synthetic example.
+
+```r
+gcd_estimate_wic(
+  as_of = "2027-01-01", state = "GA",
+  issued_package = "child", substitution = "none"
+)
+```
+
+Use `gcd_benefits()` to find programs and `gcd_benefit_inputs("snap")`
+to inspect fields. For multiple cases, use `gcd_estimate_snap(data = cases)`
+or `gcd_estimate_benefit("snap", data = cases)`. For missing facts, start
+with `gcd_assess_benefit()`. A missing amount is unresolved. Read the
+[benefits guide](https://georgiacivicdata.org/r/articles/benefits.html)
+for examples, coverage checks and privacy guidance.
+
 ## Data license and citation
 
 The data is published under the [Creative Commons Attribution 4.0
