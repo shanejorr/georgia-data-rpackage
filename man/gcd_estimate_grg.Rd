@@ -104,6 +104,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},
 \code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},

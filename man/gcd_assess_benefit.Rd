@@ -9,15 +9,17 @@ gcd_assess_benefit(benefit, ..., include_trace = FALSE)
 \arguments{
 \item{benefit}{Exact \code{benefit_id} from \code{\link[=gcd_benefits]{gcd_benefits()}}.}
 
-\item{...}{Named facts from \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}}. Supply known zeroes
+\item{...}{Structured, named facts from \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}}. Supply known zeroes
 and \code{FALSE} explicitly. Leave out unconfirmed facts.}
 
 \item{include_trace}{Logical. Request the case's calculation and inputs.}
 }
 \value{
 A named list with submitted inputs, status, questions, release,
-payment period, source identifiers and amount. Unresolved amounts are
-\code{NULL}. Check \code{status} before using the amount.
+payment period, source identifiers, any policy references and amount.
+Release details include \code{engine_revision}, \code{schedule_sha256} and
+\code{withdrawn} when reported. Unresolved amounts are \code{NULL}. Check
+\code{status} before using the amount.
 }
 \description{
 Start with partial facts and follow the first applicable question.
@@ -35,6 +37,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},

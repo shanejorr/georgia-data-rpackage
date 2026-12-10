@@ -176,8 +176,12 @@ def render(items):
             f"#' A typed shortcut for [gcd_estimate_benefit()] using \x60{program}\x60.",
             "#' Use [gcd_assess_benefit()] for questions about a partial case.",
         ]
-        if not item["fact_schema"]:
-            lines += ["#' No verified award schedule yet. Expect \x60unavailable_rules\x60 and a missing amount."]
+        if program.startswith("ga_liheap_"):
+            lines += [
+                "#' The accepted plan provides guidance. The API returns \x60unavailable_rules\x60",
+                "#' and a missing amount while the payment matrix is unavailable.",
+                "#' Use [gcd_assess_benefit()] with \x60include_trace = TRUE\x60 for the guidance.",
+            ]
         lines += [
             "#'", "#' @param ... Reserved. Supply all arguments by their exact names.",
             "#' @param data Optional data frame with one row per case. Named facts",

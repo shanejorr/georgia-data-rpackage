@@ -75,6 +75,11 @@ gcd_estimate_wic <- function(..., data = NULL,
 #'   earlier assessment.
 #' @param stage Character. Is this an ongoing, renewal, or initial benefit
 #'   month? Choices include ongoing, initial, renewal.
+#' @param utility_basis_liheap_only Logical. Is the only basis for the
+#'   heating/cooling allowance a LIHEAP payment in the application month or
+#'   preceding 12 months?
+#' @param qualifying_liheap_payment Numeric or decimal text. LIHEAP dollars
+#'   received for the qualifying year within that window.
 #' @param excluded_members List of named lists. List the excluded members,
 #'   reasons, and their separate countable income, resources and expenses.
 #'   Record fields include basis, earned, unearned, resources, shelter, care,
@@ -133,7 +138,7 @@ gcd_estimate_wic <- function(..., data = NULL,
 #'   unit_size = 1,
 #'   all_members_eligible = TRUE,
 #'   categorical_basis = "none",
-#'   elderly_or_disabled = FALSE,
+#'   elderly_or_disabled = TRUE,
 #'   countable_resources = 0,
 #'   earned_income = 0,
 #'   other_unearned_income = 0,
@@ -143,8 +148,11 @@ gcd_estimate_wic <- function(..., data = NULL,
 #'   child_support_paid = 0,
 #'   medical_expenses = 0,
 #'   shelter_cost = 0,
-#'   utility_responsibility = FALSE,
-#'   homeless_deduction = FALSE
+#'   utility_responsibility = TRUE,
+#'   homeless_deduction = FALSE,
+#'   utility_basis_liheap_only = TRUE,
+#'   qualifying_liheap_payment = 21,
+#'   documented_utility_allowance = 210
 #' )
 #' result[c("status", "estimated_benefit_usd")]
 gcd_estimate_snap <- function(..., data = NULL,
@@ -153,6 +161,8 @@ gcd_estimate_snap <- function(..., data = NULL,
     case_id = NULL,
     ruleset_id = NULL,
     stage = NULL,
+    utility_basis_liheap_only = NULL,
+    qualifying_liheap_payment = NULL,
     excluded_members = NULL,
     medical_claim = NULL,
     documented_utility_allowance = NULL,
@@ -180,6 +190,8 @@ gcd_estimate_snap <- function(..., data = NULL,
     case_id = case_id,
     ruleset_id = ruleset_id,
     stage = stage,
+    utility_basis_liheap_only = utility_basis_liheap_only,
+    qualifying_liheap_payment = qualifying_liheap_payment,
     excluded_members = excluded_members,
     medical_claim = medical_claim,
     documented_utility_allowance = documented_utility_allowance,
@@ -244,9 +256,13 @@ gcd_estimate_snap <- function(..., data = NULL,
 #'   eligible for payment after application, without reentry or proration?
 #' @param second_payment_month Logical. For a second payment month supply the
 #'   preceding month's budget.
-#' @param insurance_increase Numeric or decimal text. What was the Social
-#'   Security insurance increase over the earlier budget month, already
-#'   included in current income?
+#' @param current_insurance_income Numeric or decimal text. Social Security
+#'   insurance income included in current_unearned, including any January
+#'   increase.
+#' @param insurance_increase Numeric or decimal text. How much of current
+#'   unearned income is the January Social Security insurance increase over the
+#'   budget month? Enter 0 if none. Exclude unrelated changes and mark
+#'   special_income_rules true for an increase.
 #' @param unit Character. Is this an individual federal SSI payment or a couple
 #'   with both spouses eligible? Choices include individual, eligible_couple.
 #' @param aged_or_determined_disabled_or_blind Logical. Does each recipient
@@ -286,7 +302,8 @@ gcd_estimate_snap <- function(..., data = NULL,
 #'   current_earned = 0,
 #'   current_unearned = 0,
 #'   budget_earned = 0,
-#'   budget_unearned = 0
+#'   budget_unearned = 0,
+#'   current_insurance_income = 0
 #' )
 #' result[c("status", "estimated_benefit_usd")]
 gcd_estimate_ssi <- function(..., data = NULL,
@@ -303,6 +320,7 @@ gcd_estimate_ssi <- function(..., data = NULL,
     shelter_value = NULL,
     first_full_payment_month = NULL,
     second_payment_month = NULL,
+    current_insurance_income = NULL,
     insurance_increase = NULL,
     unit = NULL,
     aged_or_determined_disabled_or_blind = NULL,
@@ -328,6 +346,7 @@ gcd_estimate_ssi <- function(..., data = NULL,
     shelter_value = shelter_value,
     first_full_payment_month = first_full_payment_month,
     second_payment_month = second_payment_month,
+    current_insurance_income = current_insurance_income,
     insurance_increase = insurance_increase,
     unit = unit,
     aged_or_determined_disabled_or_blind = aged_or_determined_disabled_or_blind,
@@ -365,10 +384,25 @@ gcd_estimate_ssi <- function(..., data = NULL,
 #' @param confirmed_ah_terms Logical. Has Atlanta Housing approved this tenancy
 #'   and confirmed its standard, tenant payment and the ordinary
 #'   lesser-of-gross-rent-or-standard subsidy method after any Moving to Work
-#'   exceptions and initial share test?
-#' @param prior_payment_standard Numeric or decimal text. HADC monthly standard
-#'   in use immediately before the applicable table change, including any
-#'   earlier protection.
+#'   exceptions and initial share test, including approval of any extra
+#'   bedrooms or rent exception?
+#' @param prior_payment_standard Numeric or decimal text. DCA or HADC monthly
+#'   standard in use immediately before the applicable table change, including
+#'   any earlier protection.
+#' @param confirmed_prior_standard Logical. Has HADC documented this earlier
+#'   amount for the same unit, voucher size and contract immediately before the
+#'   change, including any protection from an older schedule?
+#' @param hadc_prior_schedule Character. HADC-confirmed edition previously used
+#'   for this unchanged contract. Omit if supplying the prior dollar standard.
+#'   Choices include january_2026, november_2026.
+#' @param confirmed_dca_continuity Logical. Has DCA confirmed this same
+#'   contract and voucher size across the current schedule change, without an
+#'   older decrease coming due?
+#' @param dca_increase_due Logical. Has a gross-rent increase raising the
+#'   family share, regular or interim reexamination or first anniversary taken
+#'   effect since the DCA increase?
+#' @param dca_minimum_hardship Logical. Does DCA apply a hardship adjustment to
+#'   your minimum rent?
 #' @param confirmed_hadc_continuity Logical. Has HADC confirmed the same
 #'   assistance contract and unchanged voucher size across this schedule
 #'   change, with no intervening unresolved change?
@@ -390,9 +424,9 @@ gcd_estimate_ssi <- function(..., data = NULL,
 #'   sewer, trash, range, refrigerator, electric_fee, gas_fee.
 #' @param confirmed_utility_schedule Logical. Did the agency confirm this
 #'   standard worksheet for this unit and date, all selected services and fixed
-#'   fees, and any rounding? For HADC this includes use of the printed bedroom
-#'   columns and the annual revision date. Excludes site-specific and
-#'   accommodation schedules.
+#'   fees, and any rounding? For DCA and HADC confirm the effective annual
+#'   revision. Confirm HADC bedroom cells and any DCA central or portable air
+#'   conditioner claimed. Exclude site-specific and accommodation schedules.
 #' @param dca_utility_region Character. Region confirmed by DCA for this
 #'   utility calculation. Choices include north, south.
 #' @param dca_utility_bedrooms Whole number. DCA-confirmed bedroom column for
@@ -458,6 +492,11 @@ gcd_estimate_hcv <- function(..., data = NULL,
     documented_payment_standard = NULL,
     confirmed_ah_terms = NULL,
     prior_payment_standard = NULL,
+    confirmed_prior_standard = NULL,
+    hadc_prior_schedule = NULL,
+    confirmed_dca_continuity = NULL,
+    dca_increase_due = NULL,
+    dca_minimum_hardship = NULL,
     confirmed_hadc_continuity = NULL,
     hadc_increase_due = NULL,
     utility_building_type = NULL,
@@ -491,6 +530,11 @@ gcd_estimate_hcv <- function(..., data = NULL,
     documented_payment_standard = documented_payment_standard,
     confirmed_ah_terms = confirmed_ah_terms,
     prior_payment_standard = prior_payment_standard,
+    confirmed_prior_standard = confirmed_prior_standard,
+    hadc_prior_schedule = hadc_prior_schedule,
+    confirmed_dca_continuity = confirmed_dca_continuity,
+    dca_increase_due = dca_increase_due,
+    dca_minimum_hardship = dca_minimum_hardship,
     confirmed_hadc_continuity = confirmed_hadc_continuity,
     hadc_increase_due = hadc_increase_due,
     utility_building_type = utility_building_type,
@@ -558,6 +602,8 @@ gcd_estimate_hcv <- function(..., data = NULL,
 #'   filed?
 #' @param approval_date Date or character. On what date did DFCS approve this
 #'   application?
+#' @param approval_confirmed Logical. Has DFCS actually approved this
+#'   application on the reported date?
 #' @param unit_size Whole number. How many eligible members are in the DFCS
 #'   assistance unit, including eligible unborn children?
 #' @param countable_resources Numeric or decimal text. What are the unit's
@@ -588,7 +634,7 @@ gcd_estimate_hcv <- function(..., data = NULL,
 #' result <- gcd_estimate_tanf(
 #'   as_of = "2026-12-10",
 #'   state = "GA",
-#'   stage = "ongoing",
+#'   stage = "initial",
 #'   unit_size = 3,
 #'   countable_resources = 0,
 #'   monthly_earnings_by_worker = list(),
@@ -596,7 +642,10 @@ gcd_estimate_hcv <- function(..., data = NULL,
 #'   responsibility_budget = FALSE,
 #'   sanctions_or_time_limit = FALSE,
 #'   dependent_care_expenses = FALSE,
-#'   child_only = TRUE
+#'   child_only = TRUE,
+#'   application_date = "2026-12-06",
+#'   approval_date = "2026-12-17",
+#'   approval_confirmed = TRUE
 #' )
 #' result[c("status", "estimated_benefit_usd")]
 gcd_estimate_tanf <- function(..., data = NULL,
@@ -614,6 +663,7 @@ gcd_estimate_tanf <- function(..., data = NULL,
     allocation = NULL,
     application_date = NULL,
     approval_date = NULL,
+    approval_confirmed = NULL,
     unit_size = NULL,
     countable_resources = NULL,
     monthly_earnings_by_worker = NULL,
@@ -639,6 +689,7 @@ gcd_estimate_tanf <- function(..., data = NULL,
     allocation = allocation,
     application_date = application_date,
     approval_date = approval_date,
+    approval_confirmed = approval_confirmed,
     unit_size = unit_size,
     countable_resources = countable_resources,
     monthly_earnings_by_worker = monthly_earnings_by_worker,
@@ -778,8 +829,9 @@ gcd_estimate_grg <- function(..., data = NULL,
 #'   eligibility, including each child's age, applicable activities or waivers,
 #'   and any required priority or funding determination?
 #' @param ordinary_full_time Logical. Does every child have one approved
-#'   full-time scholarship at the same provider, without special rates or
-#'   overlapping scholarships?
+#'   full-time scholarship at the same provider, without overlapping
+#'   scholarships? Identify any special rate and its authorization on the
+#'   child.
 #' @param fee_waived Logical. Has DECAL waived the family fee, for example for
 #'   DFCS custody or a parent aged 17 or younger?
 #' @param provider_county Character. In which Georgia county is the provider
@@ -790,7 +842,9 @@ gcd_estimate_grg <- function(..., data = NULL,
 #'   band and the provider's published weekly charge. Record fields include
 #'   age_band, published_weekly_rate, schedule, days, published_daily_rate,
 #'   provider_county, provider_type, age_at_determination, age_exception,
-#'   dfcs_custody, citizenship_requirement_met, immunization_requirement_met.
+#'   dfcs_custody, date_of_birth, qualifying_disability, negotiated_rate,
+#'   authorized_weekly_rate, citizenship_requirement_met,
+#'   immunization_requirement_met.
 #' @returns A tibble with one row per case, in order. Inspect `status`,
 #'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
 #'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
@@ -811,7 +865,12 @@ gcd_estimate_grg <- function(..., data = NULL,
 #'   children = list(
 #'     list(
 #'       age_band = "infant",
-#'       published_weekly_rate = 300
+#'       published_weekly_rate = 300,
+#'       dfcs_custody = FALSE,
+#'       date_of_birth = "2025-12-09",
+#'       qualifying_disability = TRUE,
+#'       negotiated_rate = TRUE,
+#'       authorized_weekly_rate = 290
 #'     ),
 #'     list(
 #'       age_band = "preschool",
@@ -865,18 +924,26 @@ gcd_estimate_caps <- function(..., data = NULL,
 #'
 #' A typed shortcut for [gcd_estimate_benefit()] using `ga_liheap_heating`.
 #' Use [gcd_assess_benefit()] for questions about a partial case.
-#' No verified award schedule yet. Expect `unavailable_rules` and a missing amount.
+#' The accepted plan provides guidance. The API returns `unavailable_rules`
+#' and a missing amount while the payment matrix is unavailable.
+#' Use [gcd_assess_benefit()] with `include_trace = TRUE` for the guidance.
 #'
 #' @param ... Reserved. Supply all arguments by their exact names.
 #' @param data Optional data frame with one row per case. Named facts
 #'   apply to all rows and cannot duplicate columns.
-#' @param as_of Date or character. Georgia benefit date, either a date or
-#'   YYYY-MM-DD, starting 2026-12-10.
-#' @param state Character. State code. Use GA for Georgia.
+#' @param as_of Date or character. Which date is the estimate for?
+#' @param state Character. In which state do you live?
 #' @param case_id Character. Optional opaque string for matching results to
 #'   cases. Avoid personal identifiers.
 #' @param ruleset_id Character. Optional release ID returned by coverage or an
 #'   earlier assessment.
+#' @param household_size Whole number. How many people are in the household?
+#' @param annual_income Numeric or decimal text. Annual household income in
+#'   dollars for comparison with the published heating limits.
+#' @param fuel_credit Numeric or decimal text. Credit on this particular fuel
+#'   account, in dollars.
+#' @param previous_component_payment Logical. Already received a regular or
+#'   crisis benefit for this same component this program year?
 #' @returns A tibble with one row per case, in order. Inspect `status`,
 #'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
 #'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
@@ -885,20 +952,32 @@ gcd_estimate_caps <- function(..., data = NULL,
 #' @examplesIf interactive()
 #' result <- gcd_estimate_liheap_heating(
 #'   as_of = "2026-12-10",
-#'   state = "GA"
+#'   state = "GA",
+#'   household_size = 2,
+#'   annual_income = 29000,
+#'   fuel_credit = 0,
+#'   previous_component_payment = FALSE
 #' )
 #' result[c("status", "estimated_benefit_usd")]
 gcd_estimate_liheap_heating <- function(..., data = NULL,
     as_of = NULL,
     state = NULL,
     case_id = NULL,
-    ruleset_id = NULL) {
+    ruleset_id = NULL,
+    household_size = NULL,
+    annual_income = NULL,
+    fuel_credit = NULL,
+    previous_component_payment = NULL) {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
     state = state,
     case_id = case_id,
-    ruleset_id = ruleset_id
+    ruleset_id = ruleset_id,
+    household_size = household_size,
+    annual_income = annual_income,
+    fuel_credit = fuel_credit,
+    previous_component_payment = previous_component_payment
   ))
   estimate_cases("ga_liheap_heating", facts, data, typed = TRUE)
 }
@@ -907,18 +986,26 @@ gcd_estimate_liheap_heating <- function(..., data = NULL,
 #'
 #' A typed shortcut for [gcd_estimate_benefit()] using `ga_liheap_cooling`.
 #' Use [gcd_assess_benefit()] for questions about a partial case.
-#' No verified award schedule yet. Expect `unavailable_rules` and a missing amount.
+#' The accepted plan provides guidance. The API returns `unavailable_rules`
+#' and a missing amount while the payment matrix is unavailable.
+#' Use [gcd_assess_benefit()] with `include_trace = TRUE` for the guidance.
 #'
 #' @param ... Reserved. Supply all arguments by their exact names.
 #' @param data Optional data frame with one row per case. Named facts
 #'   apply to all rows and cannot duplicate columns.
-#' @param as_of Date or character. Georgia benefit date, either a date or
-#'   YYYY-MM-DD, starting 2026-12-10.
-#' @param state Character. State code. Use GA for Georgia.
+#' @param as_of Date or character. Which date is the estimate for?
+#' @param state Character. In which state do you live?
 #' @param case_id Character. Optional opaque string for matching results to
 #'   cases. Avoid personal identifiers.
 #' @param ruleset_id Character. Optional release ID returned by coverage or an
 #'   earlier assessment.
+#' @param household_size Whole number. How many people are in the household?
+#' @param annual_income Numeric or decimal text. Annual household income in
+#'   dollars for comparison with the published heating limits.
+#' @param fuel_credit Numeric or decimal text. Credit on this particular fuel
+#'   account, in dollars.
+#' @param previous_component_payment Logical. Already received a regular or
+#'   crisis benefit for this same component this program year?
 #' @returns A tibble with one row per case, in order. Inspect `status`,
 #'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
 #'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
@@ -927,20 +1014,30 @@ gcd_estimate_liheap_heating <- function(..., data = NULL,
 #' @examplesIf interactive()
 #' result <- gcd_estimate_liheap_cooling(
 #'   as_of = "2026-12-10",
-#'   state = "GA"
+#'   state = "GA",
+#'   fuel_credit = 0,
+#'   previous_component_payment = FALSE
 #' )
 #' result[c("status", "estimated_benefit_usd")]
 gcd_estimate_liheap_cooling <- function(..., data = NULL,
     as_of = NULL,
     state = NULL,
     case_id = NULL,
-    ruleset_id = NULL) {
+    ruleset_id = NULL,
+    household_size = NULL,
+    annual_income = NULL,
+    fuel_credit = NULL,
+    previous_component_payment = NULL) {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
     state = state,
     case_id = case_id,
-    ruleset_id = ruleset_id
+    ruleset_id = ruleset_id,
+    household_size = household_size,
+    annual_income = annual_income,
+    fuel_credit = fuel_credit,
+    previous_component_payment = previous_component_payment
   ))
   estimate_cases("ga_liheap_cooling", facts, data, typed = TRUE)
 }

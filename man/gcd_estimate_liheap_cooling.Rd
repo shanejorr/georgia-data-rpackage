@@ -10,7 +10,11 @@ gcd_estimate_liheap_cooling(
   as_of = NULL,
   state = NULL,
   case_id = NULL,
-  ruleset_id = NULL
+  ruleset_id = NULL,
+  household_size = NULL,
+  annual_income = NULL,
+  fuel_credit = NULL,
+  previous_component_payment = NULL
 )
 }
 \arguments{
@@ -19,16 +23,26 @@ gcd_estimate_liheap_cooling(
 \item{data}{Optional data frame with one row per case. Named facts
 apply to all rows and cannot duplicate columns.}
 
-\item{as_of}{Date or character. Georgia benefit date, either a date or
-YYYY-MM-DD, starting 2026-12-10.}
+\item{as_of}{Date or character. Which date is the estimate for?}
 
-\item{state}{Character. State code. Use GA for Georgia.}
+\item{state}{Character. In which state do you live?}
 
 \item{case_id}{Character. Optional opaque string for matching results to
 cases. Avoid personal identifiers.}
 
 \item{ruleset_id}{Character. Optional release ID returned by coverage or an
 earlier assessment.}
+
+\item{household_size}{Whole number. How many people are in the household?}
+
+\item{annual_income}{Numeric or decimal text. Annual household income in
+dollars for comparison with the published heating limits.}
+
+\item{fuel_credit}{Numeric or decimal text. Credit on this particular fuel
+account, in dollars.}
+
+\item{previous_component_payment}{Logical. Already received a regular or
+crisis benefit for this same component this program year?}
 }
 \value{
 A tibble with one row per case, in order. Inspect \code{status},
@@ -38,13 +52,17 @@ are unresolved. See \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}} 
 \description{
 A typed shortcut for \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}} using \code{ga_liheap_cooling}.
 Use \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}} for questions about a partial case.
-No verified award schedule yet. Expect \code{unavailable_rules} and a missing amount.
+The accepted plan provides guidance. The API returns \code{unavailable_rules}
+and a missing amount while the payment matrix is unavailable.
+Use \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}} with \code{include_trace = TRUE} for the guidance.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 result <- gcd_estimate_liheap_cooling(
   as_of = "2026-12-10",
-  state = "GA"
+  state = "GA",
+  fuel_credit = 0,
+  previous_component_payment = FALSE
 )
 result[c("status", "estimated_benefit_usd")]
 \dontshow{\}) # examplesIf}
@@ -56,6 +74,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},

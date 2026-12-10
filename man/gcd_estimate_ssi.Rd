@@ -20,6 +20,7 @@ gcd_estimate_ssi(
   shelter_value = NULL,
   first_full_payment_month = NULL,
   second_payment_month = NULL,
+  current_insurance_income = NULL,
   insurance_increase = NULL,
   unit = NULL,
   aged_or_determined_disabled_or_blind = NULL,
@@ -83,9 +84,14 @@ eligible for payment after application, without reentry or proration?}
 \item{second_payment_month}{Logical. For a second payment month supply the
 preceding month's budget.}
 
-\item{insurance_increase}{Numeric or decimal text. What was the Social
-Security insurance increase over the earlier budget month, already
-included in current income?}
+\item{current_insurance_income}{Numeric or decimal text. Social Security
+insurance income included in current_unearned, including any January
+increase.}
+
+\item{insurance_increase}{Numeric or decimal text. How much of current
+unearned income is the January Social Security insurance increase over the
+budget month? Enter 0 if none. Exclude unrelated changes and mark
+special_income_rules true for an increase.}
 
 \item{unit}{Character. Is this an individual federal SSI payment or a couple
 with both spouses eligible? Choices include individual, eligible_couple.}
@@ -140,7 +146,8 @@ result <- gcd_estimate_ssi(
   current_earned = 0,
   current_unearned = 0,
   budget_earned = 0,
-  budget_unearned = 0
+  budget_unearned = 0,
+  current_insurance_income = 0
 )
 result[c("status", "estimated_benefit_usd")]
 \dontshow{\}) # examplesIf}
@@ -152,6 +159,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},

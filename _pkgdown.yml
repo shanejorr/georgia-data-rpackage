@@ -72,6 +72,7 @@ reference:
   - gcd_benefit_coverage
   - gcd_assess_benefit
   - gcd_estimate_benefit
+  - gcd_estimate_benefit_csv
   - gcd_estimate_wic
   - gcd_estimate_snap
   - gcd_estimate_ssi

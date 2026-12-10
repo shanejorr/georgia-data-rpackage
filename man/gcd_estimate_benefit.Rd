@@ -19,6 +19,9 @@ for nested records. Requests contain up to 1,000 rows each.}
 \value{
 A tibble with submitted fields, \code{status}, \code{reason}, \code{ruleset_id},
 \code{amount_period}, a \code{source_ids} list-column and \code{estimated_benefit_usd}.
+When reported, \code{engine_revision} identifies the running code,
+\code{schedule_sha256} identifies the selected schedule, and \code{withdrawn} marks
+its withdrawal status. The \code{policy_references} list-column holds supplemental URLs.
 Rows retain input order. Voucher results also report the applicable payment
 standard, utility allowance, owner payments and utility reimbursements.
 Only \code{estimated} and \code{ineligible} resolve an
@@ -47,6 +50,7 @@ Other benefits:
 \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}},
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},

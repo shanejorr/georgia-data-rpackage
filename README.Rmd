@@ -251,9 +251,11 @@ gcd_estimate_wic(
 Use `gcd_benefits()` to find programs and `gcd_benefit_inputs("snap")`
 to inspect fields. For multiple cases, use `gcd_estimate_snap(data = cases)`
 or `gcd_estimate_benefit("snap", data = cases)`. For missing facts, start
-with `gcd_assess_benefit()`. A missing amount is unresolved. Read the
-[benefits guide](https://georgiacivicdata.org/r/articles/benefits.html)
-for examples, coverage checks and privacy guidance.
+with `gcd_assess_benefit()`. A missing amount is unresolved. Use
+`gcd_estimate_benefit_csv()` with `spreadsheet_safe = TRUE` to export up
+to 1,000 cases for a spreadsheet. Run `vignette("benefits")` for coverage
+checks, follow-up questions, nested facts, batches and exports.
+[Benefits vignette](https://georgiacivicdata.org/r/articles/benefits.html)
 
 ## Data license and citation
 

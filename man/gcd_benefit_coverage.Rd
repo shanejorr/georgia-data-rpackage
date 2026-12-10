@@ -35,6 +35,8 @@ confirmation by the relevant agency. Omit if unknown.}
 A one-row tibble with the benefit, date, state, status, scope,
 validity interval and selected release. \code{as_of}, \code{valid_from} and
 \code{valid_until} are Dates. The end date is exclusive.
+Release details include \code{engine_revision}, \code{schedule_sha256} and
+\code{withdrawn} when reported.
 }
 \description{
 Public schedule lookup. These arguments travel in a URL. Never include
@@ -51,6 +53,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},

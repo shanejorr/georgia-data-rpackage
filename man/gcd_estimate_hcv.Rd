@@ -15,6 +15,11 @@ gcd_estimate_hcv(
   documented_payment_standard = NULL,
   confirmed_ah_terms = NULL,
   prior_payment_standard = NULL,
+  confirmed_prior_standard = NULL,
+  hadc_prior_schedule = NULL,
+  confirmed_dca_continuity = NULL,
+  dca_increase_due = NULL,
+  dca_minimum_hardship = NULL,
   confirmed_hadc_continuity = NULL,
   hadc_increase_due = NULL,
   utility_building_type = NULL,
@@ -67,11 +72,31 @@ in dollars.}
 \item{confirmed_ah_terms}{Logical. Has Atlanta Housing approved this tenancy
 and confirmed its standard, tenant payment and the ordinary
 lesser-of-gross-rent-or-standard subsidy method after any Moving to Work
-exceptions and initial share test?}
+exceptions and initial share test, including approval of any extra
+bedrooms or rent exception?}
 
-\item{prior_payment_standard}{Numeric or decimal text. HADC monthly standard
-in use immediately before the applicable table change, including any
-earlier protection.}
+\item{prior_payment_standard}{Numeric or decimal text. DCA or HADC monthly
+standard in use immediately before the applicable table change, including
+any earlier protection.}
+
+\item{confirmed_prior_standard}{Logical. Has HADC documented this earlier
+amount for the same unit, voucher size and contract immediately before the
+change, including any protection from an older schedule?}
+
+\item{hadc_prior_schedule}{Character. HADC-confirmed edition previously used
+for this unchanged contract. Omit if supplying the prior dollar standard.
+Choices include january_2026, november_2026.}
+
+\item{confirmed_dca_continuity}{Logical. Has DCA confirmed this same
+contract and voucher size across the current schedule change, without an
+older decrease coming due?}
+
+\item{dca_increase_due}{Logical. Has a gross-rent increase raising the
+family share, regular or interim reexamination or first anniversary taken
+effect since the DCA increase?}
+
+\item{dca_minimum_hardship}{Logical. Does DCA apply a hardship adjustment to
+your minimum rent?}
 
 \item{confirmed_hadc_continuity}{Logical. Has HADC confirmed the same
 assistance contract and unchanged voucher size across this schedule
@@ -98,9 +123,9 @@ sewer, trash, range, refrigerator, electric_fee, gas_fee.}
 
 \item{confirmed_utility_schedule}{Logical. Did the agency confirm this
 standard worksheet for this unit and date, all selected services and fixed
-fees, and any rounding? For HADC this includes use of the printed bedroom
-columns and the annual revision date. Excludes site-specific and
-accommodation schedules.}
+fees, and any rounding? For DCA and HADC confirm the effective annual
+revision. Confirm HADC bedroom cells and any DCA central or portable air
+conditioner claimed. Exclude site-specific and accommodation schedules.}
 
 \item{dca_utility_region}{Character. Region confirmed by DCA for this
 utility calculation. Choices include north, south.}
@@ -190,6 +215,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},

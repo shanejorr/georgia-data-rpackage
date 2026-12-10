@@ -39,7 +39,7 @@ test_that("all estimators follow the reviewed schema and share the generic reque
   expect_length(requests, 18L)
 })
 
-test_that("live input discovery includes nested paths, choices and empty schemas", {
+test_that("live input discovery includes nested paths, choices and LIHEAP facts", {
   catalog <- jsonlite::fromJSON(system.file("benefits.json", package = "georgiacivicdata"),
                                  simplifyVector = FALSE)
   local_routes(list(
@@ -47,11 +47,13 @@ test_that("live input discovery includes nested paths, choices and empty schemas
       expect_match(req$url, "as_of=2027-01-01")
       expect_match(req$url, "unit_zip=30038")
       expect_match(req$url, "confirmed_dca_schedule=false")
-      json_response(list(status = "needs_input", as_of = "2027-01-01", valid_until = NULL))
+      json_response(list(status = "needs_input", as_of = "2027-01-01", valid_until = NULL,
+                         engine_revision = "staging-commit", schedule_sha256 = NULL,
+                         withdrawn = NULL))
     },
     "/benefits" = json_response(catalog)
   ))
-  expect_identical(gcd_benefits()$has_input_schema, c(rep(TRUE, 7L), FALSE, FALSE))
+  expect_identical(gcd_benefits()$has_input_schema, rep(TRUE, 9L))
   caps <- gcd_benefit_inputs("ga_caps")
   i <- match("children[].age_band", caps$field)
   expect_true(caps$required[i])
@@ -60,13 +62,16 @@ test_that("live input discovery includes nested paths, choices and empty schemas
   expect_true("heat_pump" %in% housing$choices[[match("utility_services", housing$field)]])
   wic <- gcd_benefit_inputs("wic_produce")
   expect_true("child" %in% wic$choices[[match("issued_package", wic$field)]])
-  expect_equal(nrow(gcd_benefit_inputs("ga_liheap_heating")), 0)
+  expect_true("children[].authorized_weekly_rate" %in% caps$field)
+  expect_true("previous_component_payment" %in% gcd_benefit_inputs("ga_liheap_heating")$field)
   expect_error(gcd_benefit_inputs("missing"), class = "gcd_error_unknown_benefit")
   lookup <- gcd_benefit_coverage("hcv_tenant_based", as.Date("2027-01-01"),
     unit_zip = "30038", confirmed_dca_schedule = FALSE)
   expect_identical(lookup$status, "needs_input")
   expect_identical(lookup$as_of, as.Date("2027-01-01"))
   expect_identical(lookup$valid_until, as.Date(NA))
+  expect_identical(lookup$engine_revision, "staging-commit")
+  expect_identical(lookup$withdrawn, NA)
 })
 
 test_that("assessments preserve false, zero, declined, null and a request for a trace", {
@@ -99,7 +104,9 @@ test_that("batches combine different columns and preserve order and missing amou
     expect_length(rows[[1]]$children, if (length(rows) == 1) 2L else 1L)
     json_response(lapply(rows, function(x) {
       if (x$case_id == "00009") return(benefit_example(NULL, "invalid_input", case_id = x$case_id))
-      out <- benefit_example(0, case_id = x$case_id)
+      out <- benefit_example(0, case_id = x$case_id, engine_revision = "staging-commit",
+        schedule_sha256 = "example-digest", withdrawn = FALSE,
+        policy_references = if (x$case_id == "00001") '["https://example.org/policy"]' else "[]")
       if (length(x$children) == 2L) out$children_2_age_band <- "school"
       out
     }))
@@ -114,7 +121,38 @@ test_that("batches combine different columns and preserve order and missing amou
   expect_identical(out$estimated_benefit_usd[1], 0)
   expect_true(is.na(out$estimated_benefit_usd[9]))
   expect_identical(out$children_2_age_band[1001], "school")
+  expect_identical(out$policy_references[[1]], "https://example.org/policy")
+  expect_identical(out$policy_references[[1001]], character())
+  expect_false(out$withdrawn[[1]])
   expect_identical(tail(names(out), 1), "estimated_benefit_usd")
+})
+
+test_that("CSV export requests and verifies the spreadsheet-safe format", {
+  csv <- "case_id,estimated_benefit_usd\r\n'-demo,27\r\n"
+  safe_reply <- TRUE
+  send_safe <- TRUE
+  calls <- 0L
+  httr2::local_mocked_responses(function(req) {
+    calls <<- calls + 1L
+    expect_identical(req$headers$Accept, "text/csv")
+    expect_identical(grepl("spreadsheet_safe=true", req$url, fixed = TRUE), send_safe)
+    expect_identical(req$body$data$rows[[1L]], list(case_id = "-demo", ruleset_id = "reviewed"))
+    headers <- list(`Content-Type` = "text/csv; charset=utf-8")
+    if (safe_reply) headers[["Content-Disposition"]] <- 'attachment; filename="benefits-spreadsheet.csv"'
+    httr2::response(status_code = 200L, headers = headers, body = charToRaw(csv))
+  })
+  expect_identical(gcd_estimate_benefit_csv("wic_produce", case_id = "-demo",
+    ruleset_id = "reviewed", spreadsheet_safe = TRUE), csv)
+  safe_reply <- FALSE
+  send_safe <- FALSE
+  expect_identical(gcd_estimate_benefit_csv("wic_produce", case_id = "-demo",
+    ruleset_id = "reviewed"), csv)
+  send_safe <- TRUE
+  expect_error(gcd_estimate_benefit_csv("wic_produce", case_id = "-demo",
+    ruleset_id = "reviewed", spreadsheet_safe = TRUE), class = "gcd_error_invalid_response")
+  expect_error(gcd_estimate_benefit_csv("wic_produce", data = data.frame(case_id = 1:1001)),
+    "at most 1,000")
+  expect_identical(calls, 3L)
 })
 
 test_that("generic estimation accepts future fields confirmed by the catalog", {

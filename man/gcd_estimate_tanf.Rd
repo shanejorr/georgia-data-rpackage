@@ -21,6 +21,7 @@ gcd_estimate_tanf(
   allocation = NULL,
   application_date = NULL,
   approval_date = NULL,
+  approval_confirmed = NULL,
   unit_size = NULL,
   countable_resources = NULL,
   monthly_earnings_by_worker = NULL,
@@ -84,6 +85,9 @@ filed?}
 \item{approval_date}{Date or character. On what date did DFCS approve this
 application?}
 
+\item{approval_confirmed}{Logical. Has DFCS actually approved this
+application on the reported date?}
+
 \item{unit_size}{Whole number. How many eligible members are in the DFCS
 assistance unit, including eligible unborn children?}
 
@@ -128,7 +132,7 @@ Use \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}} for questions about 
 result <- gcd_estimate_tanf(
   as_of = "2026-12-10",
   state = "GA",
-  stage = "ongoing",
+  stage = "initial",
   unit_size = 3,
   countable_resources = 0,
   monthly_earnings_by_worker = list(),
@@ -136,7 +140,10 @@ result <- gcd_estimate_tanf(
   responsibility_budget = FALSE,
   sanctions_or_time_limit = FALSE,
   dependent_care_expenses = FALSE,
-  child_only = TRUE
+  child_only = TRUE,
+  application_date = "2026-12-06",
+  approval_date = "2026-12-17",
+  approval_confirmed = TRUE
 )
 result[c("status", "estimated_benefit_usd")]
 \dontshow{\}) # examplesIf}
@@ -148,6 +155,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},

@@ -12,6 +12,8 @@ gcd_estimate_snap(
   case_id = NULL,
   ruleset_id = NULL,
   stage = NULL,
+  utility_basis_liheap_only = NULL,
+  qualifying_liheap_payment = NULL,
   excluded_members = NULL,
   medical_claim = NULL,
   documented_utility_allowance = NULL,
@@ -52,6 +54,13 @@ earlier assessment.}
 
 \item{stage}{Character. Is this an ongoing, renewal, or initial benefit
 month? Choices include ongoing, initial, renewal.}
+
+\item{utility_basis_liheap_only}{Logical. Is the only basis for the
+heating/cooling allowance a LIHEAP payment in the application month or
+preceding 12 months?}
+
+\item{qualifying_liheap_payment}{Numeric or decimal text. LIHEAP dollars
+received for the qualifying year within that window.}
 
 \item{excluded_members}{List of named lists. List the excluded members,
 reasons, and their separate countable income, resources and expenses.
@@ -136,7 +145,7 @@ result <- gcd_estimate_snap(
   unit_size = 1,
   all_members_eligible = TRUE,
   categorical_basis = "none",
-  elderly_or_disabled = FALSE,
+  elderly_or_disabled = TRUE,
   countable_resources = 0,
   earned_income = 0,
   other_unearned_income = 0,
@@ -146,8 +155,11 @@ result <- gcd_estimate_snap(
   child_support_paid = 0,
   medical_expenses = 0,
   shelter_cost = 0,
-  utility_responsibility = FALSE,
-  homeless_deduction = FALSE
+  utility_responsibility = TRUE,
+  homeless_deduction = FALSE,
+  utility_basis_liheap_only = TRUE,
+  qualifying_liheap_payment = 21,
+  documented_utility_allowance = 210
 )
 result[c("status", "estimated_benefit_usd")]
 \dontshow{\}) # examplesIf}
@@ -159,6 +171,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},

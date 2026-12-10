@@ -72,8 +72,9 @@ eligibility, including each child's age, applicable activities or waivers,
 and any required priority or funding determination?}
 
 \item{ordinary_full_time}{Logical. Does every child have one approved
-full-time scholarship at the same provider, without special rates or
-overlapping scholarships?}
+full-time scholarship at the same provider, without overlapping
+scholarships? Identify any special rate and its authorization on the
+child.}
 
 \item{fee_waived}{Logical. Has DECAL waived the family fee, for example for
 DFCS custody or a parent aged 17 or younger?}
@@ -88,7 +89,9 @@ provider? Choices include center, family, informal.}
 band and the provider's published weekly charge. Record fields include
 age_band, published_weekly_rate, schedule, days, published_daily_rate,
 provider_county, provider_type, age_at_determination, age_exception,
-dfcs_custody, citizenship_requirement_met, immunization_requirement_met.}
+dfcs_custody, date_of_birth, qualifying_disability, negotiated_rate,
+authorized_weekly_rate, citizenship_requirement_met,
+immunization_requirement_met.}
 }
 \value{
 A tibble with one row per case, in order. Inspect \code{status},
@@ -115,7 +118,12 @@ result <- gcd_estimate_caps(
   children = list(
     list(
       age_band = "infant",
-      published_weekly_rate = 300
+      published_weekly_rate = 300,
+      dfcs_custody = FALSE,
+      date_of_birth = "2025-12-09",
+      qualifying_disability = TRUE,
+      negotiated_rate = TRUE,
+      authorized_weekly_rate = 290
     ),
     list(
       age_band = "preschool",
@@ -133,6 +141,7 @@ Other benefits:
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
+\code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},
 \code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},
