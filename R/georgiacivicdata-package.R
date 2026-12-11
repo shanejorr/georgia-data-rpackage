@@ -35,11 +35,14 @@
 #'   schools for points or street addresses.
 #'
 #' **Georgia benefits**
-#' - [gcd_benefits()], [gcd_benefit_inputs()] and [gcd_benefit_coverage()]
-#'   describe programs, facts and dated schedules.
-#' - [gcd_estimate_benefit()] estimates one or many cases. Each program
-#'   also has a shortcut, such as [gcd_estimate_snap()].
-#' - [gcd_assess_benefit()] returns questions and private calculations.
+#' - [gcd_benefits()], [gcd_benefit_inputs()], [gcd_benefit_coverage()] and
+#'   [gcd_benefit_releases()] describe programs, facts, dated schedules and
+#'   rule releases.
+#' - [gcd_estimate_benefit()] estimates one or many cases, with the same
+#'   columns for every call. Each program also has a shortcut, such as
+#'   [gcd_estimate_snap()]. Results are estimates, not eligibility decisions.
+#' - [gcd_assess_benefit()] returns questions and private calculations, in
+#'   English or Spanish.
 #'
 #' **Utilities**
 #' - [gcd_meta()] and [gcd_citation()]: the metadata and citation that

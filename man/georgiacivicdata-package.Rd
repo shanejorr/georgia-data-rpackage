@@ -52,11 +52,14 @@ schools for points or street addresses.
 
 \strong{Georgia benefits}
 \itemize{
-\item \code{\link[=gcd_benefits]{gcd_benefits()}}, \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}} and \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}}
-describe programs, facts and dated schedules.
-\item \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}} estimates one or many cases. Each program
-also has a shortcut, such as \code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}}.
-\item \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}} returns questions and private calculations.
+\item \code{\link[=gcd_benefits]{gcd_benefits()}}, \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}}, \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}} and
+\code{\link[=gcd_benefit_releases]{gcd_benefit_releases()}} describe programs, facts, dated schedules and
+rule releases.
+\item \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}} estimates one or many cases, with the same
+columns for every call. Each program also has a shortcut, such as
+\code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}}. Results are estimates, not eligibility decisions.
+\item \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}} returns questions and private calculations, in
+English or Spanish.
 }
 
 \strong{Utilities}

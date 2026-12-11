@@ -11,9 +11,9 @@ vignette: >
 
 These synthetic examples were run against the Georgia Civic Data staging API.
 To run them with the package, use a release of the public API that includes
-the benefits routes. Estimates are conditional on the administering agency's
-eligibility, enrollment and funding decisions. The examples use January 1,
-2027 in Georgia.
+the benefits routes. The calculator returns estimates, not eligibility
+decisions: the administering agency decides eligibility, enrollment and the
+amount paid. The examples use January 1, 2027 in Georgia.
 
 ## Start with the program and date
 
@@ -28,11 +28,11 @@ library(georgiacivicdata)
 head(gcd_benefits()[c("benefit_id", "unit", "amount_period")], 5)
 #> # A tibble: 5 × 3
 #>   benefit_id       unit                              amount_period
-#>   <chr>            <chr>                             <chr>
-#> 1 wic_produce      certified participant             monthly
-#> 2 snap             SNAP assistance unit              monthly
-#> 3 ssi_federal      SSI individual or eligible couple monthly
-#> 4 hcv_tenant_based tenant-based voucher household    monthly
+#>   <chr>            <chr>                             <chr>        
+#> 1 wic_produce      certified participant             monthly      
+#> 2 snap             SNAP assistance unit              monthly      
+#> 3 ssi_federal      SSI individual or eligible couple monthly      
+#> 4 hcv_tenant_based tenant-based voucher household    monthly      
 #> 5 ga_tanf          TANF assistance unit              monthly
 ```
 
@@ -43,7 +43,7 @@ coverage <- gcd_benefit_coverage("wic_produce", day)
 coverage[c("status", "valid_from", "valid_until")]
 #> # A tibble: 1 × 3
 #>   status    valid_from valid_until
-#>   <chr>     <date>     <date>
+#>   <chr>     <date>     <date>     
 #> 1 available 2026-12-10 2027-10-01
 ```
 
@@ -53,6 +53,22 @@ public URL parameters. For vouchers, check the administering authority and
 proposed unit ZIP, then the county if ambiguous. For CAPS, check the provider
 county. Send household facts only through an estimate or assessment.
 
+Each set of dated rules is a release. `gcd_benefit_releases()` lists them,
+newest first. Housing vouchers have two: one for December 2026 and one
+from January 2027. `selected_today` marks the release a request dated today
+uses. `valid_through` is the last date a release covers.
+
+
+``` r
+releases <- gcd_benefit_releases("hcv_tenant_based")
+releases[c("ruleset_id", "valid_from", "valid_through", "selected_today")]
+#> # A tibble: 2 × 4
+#>   ruleset_id                       valid_from valid_through selected_today
+#>   <chr>                            <date>     <date>        <lgl>         
+#> 1 ga-hcv-jan27-v6-102e618d26ba19bc 2027-01-01 2027-12-31    FALSE         
+#> 2 ga-hcv-dec26-v6-4d52004bd1f74c4d 2026-12-10 2026-12-31    TRUE
+```
+
 `gcd_benefit_inputs()` shows current field names, types and choices. A
 required field in a nested object applies when that object is supplied.
 Other questions depend on earlier answers.
@@ -61,23 +77,40 @@ Other questions depend on earlier answers.
 ``` r
 inputs <- gcd_benefit_inputs("wic_produce")
 inputs$choices[[match("substitution", inputs$field)]]
-#> [1] "none"        "full_juice"  "half_jarred" "full_jarred" "unknown"
+#> [1] "none"        "full_juice"  "half_jarred" "full_jarred" "unknown"    
 #> [6] "declined"
 ```
 
 ## Ask one question at a time
 
 When the exchange is unknown, leave it out. The assessment returns the
-next question without assuming a zero payment.
+next question without assuming a zero payment. `questions` is a tibble with
+one row per question.
 
 
 ``` r
 facts <- list(as_of = day, state = "GA", issued_package = "child")
 first <- do.call(gcd_assess_benefit, c(list(benefit = "wic_produce"), facts))
-first$status
-#> [1] "needs_input"
-first$questions[[1]]$question
-#> [1] "Which food, if any, was exchanged for produce credit?"
+c(first$status, first$reason_code)
+#> [1] "needs_input"  "missing_fact"
+first$questions[c("field", "type", "question")]
+#> # A tibble: 1 × 3
+#>   field        type   question                                             
+#>   <chr>        <chr>  <chr>                                                
+#> 1 substitution choice Which food, if any, was exchanged for produce credit?
+```
+
+Set `lang = "es"` for the reason, questions and calculation in Spanish.
+Codes, field names, choices and amounts stay the same.
+
+
+``` r
+spanish <- do.call(gcd_assess_benefit, c(list(benefit = "wic_produce", lang = "es"),
+                                         facts))
+spanish$reason_code
+#> [1] "missing_fact"
+spanish$questions$question
+#> [1] "¿Qué alimento, si hubo alguno, se cambió por el beneficio para frutas y verduras?"
 ```
 
 The participant confirms they kept the juice. Reuse the same date and
@@ -96,17 +129,33 @@ answer$status
 #> [1] "estimated"
 answer$estimated_benefit_usd
 #> [1] 27
-answer$trace$calculation
-#> [[1]]
+answer$calculation
 #> [1] "The full monthly produce allowance for child with none substitution is $27."
 ```
 
-The $27 is the child's full monthly produce credit. Save the `ruleset_id`
-to use the same dated schedule on a later call. Record `schedule_sha256`
-for the schedule and `engine_revision` for the running formula. Check
-`withdrawn` when using a historical pin. `source_ids` identify evidence
-down to a passage or table cell. `policy_references` may include additional
-policy URLs. A trace also contains private inputs.
+The $27 is the estimated full monthly produce credit for the child's
+package. Save the `ruleset_id` to use the same dated schedule on a later
+call. Record `schedule_sha256` for the schedule and `engine_revision` for
+the running formula. Check `withdrawn` when using a historical pin.
+`source_ids` identify evidence down to a passage or table cell.
+`policy_references` may include additional policy URLs. A trace also
+contains private inputs.
+
+An assessment always has the same elements, in the same order, whatever the
+outcome: the benefit's estimate columns, then `calculation`,
+`submitted_inputs` and `trace`. A missing value is a typed `NA`, a missing
+list is an empty vector, and `trace` is `NULL` unless requested.
+
+
+``` r
+names(answer)
+#>  [1] "case_id"               "status"                "reason_code"          
+#>  [4] "reason"                "reason_params"         "questions"            
+#>  [7] "ruleset_id"            "amount_period"         "engine_revision"      
+#> [10] "schedule_sha256"       "withdrawn"             "policy_references"    
+#> [13] "source_ids"            "estimated_benefit_usd" "calculation"          
+#> [16] "submitted_inputs"      "trace"
+```
 
 ## Compare many cases
 
@@ -124,12 +173,12 @@ result <- gcd_estimate_wic(data = cases, as_of = day, state = "GA",
 generic <- gcd_estimate_benefit("wic_produce", data = cases, as_of = day,
                                 state = "GA", substitution = "none")
 stopifnot(identical(result, generic))
-result[c("case_id", "status", "amount_period", "estimated_benefit_usd")]
+result[c("case_id", "status", "reason_code", "estimated_benefit_usd")]
 #> # A tibble: 2 × 4
-#>   case_id status    amount_period estimated_benefit_usd
-#>   <chr>   <chr>     <chr>                         <dbl>
-#> 1 001     estimated monthly                          27
-#> 2 002     estimated monthly                          48
+#>   case_id status    reason_code estimated_benefit_usd
+#>   <chr>   <chr>     <chr>                       <dbl>
+#> 1 001     estimated estimated                      27
+#> 2 002     estimated estimated                      48
 ```
 
 Use one benefit per call. Each row can have its own date, release and
@@ -138,12 +187,60 @@ appear in both. The package splits requests at 1,000 rows and preserves
 input order. Use opaque string IDs and keep ZIP codes as text.
 Tables are tibbles. Use list-columns for arrays and nested records.
 
+## Rely on fixed columns
+
+A benefit's estimates always have the same columns, in the same order and
+with the same types. Household size, facts left out, invalid cases, rules
+that need agency review and an empty table do not change them. Only the
+voucher estimates add four amounts: `payment_standard_usd`,
+`utility_allowance_usd`, `owner_payment_usd` and `utility_reimbursement_usd`.
+
+
+``` r
+names(result)
+#>  [1] "case_id"               "status"                "reason_code"          
+#>  [4] "reason"                "reason_params"         "questions"            
+#>  [7] "ruleset_id"            "amount_period"         "engine_revision"      
+#> [10] "schedule_sha256"       "withdrawn"             "policy_references"    
+#> [13] "source_ids"            "estimated_benefit_usd"
+```
+
+The table does not repeat the submitted facts. Rows keep the input order,
+so join the results to your cases by `case_id` or by position.
+
+
+``` r
+joined <- cbind(cases, result[-1])
+joined[c("case_id", "issued_package", "estimated_benefit_usd")]
+#>   case_id issued_package estimated_benefit_usd
+#> 1     001          child                    27
+#> 2     002       pregnant                    48
+```
+
+An empty table returns the same columns without calling the API.
+
+
+``` r
+empty <- gcd_estimate_wic(data = cases[0, ], as_of = day, state = "GA",
+                          substitution = "none")
+nrow(empty)
+#> [1] 0
+identical(names(empty), names(result))
+#> [1] TRUE
+```
+
+`reason_params` and `questions` hold the API's JSON text, because their
+shape depends on the reason. Parse them with `jsonlite::fromJSON()`, or call
+`gcd_assess_benefit()` for one case to get them as a list and a tibble.
+`source_ids` and `policy_references` are list-columns of character vectors.
+
 ## Export a spreadsheet
 
 Use `gcd_estimate_benefit_csv()` for the API's CSV export of up to 1,000 rows.
 Set `spreadsheet_safe = TRUE` before opening the CSV in spreadsheet software.
 The API prefixes potentially formula-like text and headers with an apostrophe.
-CSV fields for missing amounts are blank.
+CSV fields for missing amounts are blank. Unlike the estimate table, the
+export repeats the submitted facts, so its columns depend on the cases.
 
 
 ``` r
@@ -188,10 +285,11 @@ grg[c("status", "estimated_benefit_usd")]
 ```
 
 For a batch, each `children` cell contains a list of that case's records.
-For example, `cases$children <- list(list(child), list(child, child))` gives the two cases one and two children.
-The service flattens submitted fields in estimate results using one-based
-numbers such as `children_1_parent_in_home`. Send the original nested
-facts again when reassessing.
+For example, `cases$children <- list(list(child), list(child, child))` gives
+the two cases one and two children. Both rows still return the same columns.
+The CSV export numbers nested facts in its columns, such as
+`children_1_parent_in_home`. Send the original nested facts again when
+reassessing.
 
 ## Choose the correct unit
 
@@ -204,13 +302,11 @@ facts again when reassessing.
 | `hcv_tenant_based` | `gcd_estimate_hcv()` | Monthly voucher assistance including utility reimbursement |
 | `ga_grg_monthly` | `gcd_estimate_grg()` | Monthly grandparent supplement |
 | `ga_caps` | `gcd_estimate_caps()` | Weekly child care scholarship |
-| `ga_liheap_heating` | `gcd_estimate_liheap_heating()` | Seasonal heating payment, pending a verified schedule |
-| `ga_liheap_cooling` | `gcd_estimate_liheap_cooling()` | Seasonal cooling payment, pending a verified schedule |
 
 SNAP uses the household's actual TANF and SSI receipts. A separate
 estimate for another benefit cannot establish what the household received.
 For vouchers, the total already includes the owner payment and any utility
-reimbursement. Keep monthly, weekly and seasonal amounts separate.
+reimbursement. Keep monthly and weekly amounts separate.
 
 ## Use conditional inputs
 
@@ -231,6 +327,58 @@ reimbursement. Keep monthly, weekly and seasonal amounts separate.
 | `invalid_input` | Correct the case before estimating again. |
 | `unavailable_rules` | Report the coverage gap and keep the amount missing. |
 
+Each status has a few reason codes. Branch on `reason_code`, not on the
+`reason` text: the text can be reworded or translated, but a code keeps its
+meaning. `reason_params` adds details such as the field involved or a
+`rule` that names the specific case.
+
+| Reason code | Status | Meaning |
+|---|---|---|
+| `estimated` | `estimated` | The amount was estimated from the approved rules for this date. |
+| `missing_fact` | `needs_input` | A fact is needed. `reason` repeats the first question. |
+| `invalid_field` | `invalid_input` | A field has the wrong type or value, or is not in the fact schema. |
+| `invalid_number` | `invalid_input` | A number is too large or not finite. |
+| `input_not_accepted` | `invalid_input` | A chat transcript, or input nested too deeply. |
+| `date_before_coverage` | `invalid_input` | The date is before the calculator's first date. |
+| `conflicting_facts` | `invalid_input` | Supplied facts conflict or do not apply to this case. |
+| `no_release_for_date` | `unavailable_rules` | No approved release covers this program and date. |
+| `schedule_unavailable` | `unavailable_rules` | The pinned rules or schedules could not be loaded. |
+| `state_not_covered` | `unavailable_rules` | Only Georgia rules are available. |
+| `outside_schedule` | `unavailable_rules` | The verified tables have no amount for this case. |
+| `documented_value_required` | `unavailable_rules` | The agency's documented amount or detail is needed. |
+| `agency_review_required` | `unavailable_rules` | The administering agency must decide the case. No estimate is made. |
+| `income_over_limit` | `ineligible` | Income is over the program limit. |
+| `resources_over_limit` | `ineligible` | Resources are over the program limit. |
+| `family_share_over_limit` | `ineligible` | The family's share of the cost is over the program limit. |
+| `sanction_or_time_limit` | `ineligible` | A sanction or time limit ends assistance this month. |
+| `eligibility_condition_not_met` | `ineligible` | Another eligibility condition is not met. |
+
+Here the second case is dated after the last CAPS release and the third is
+outside Georgia. Neither gets an amount, and the columns do not change.
+
+
+``` r
+caps_child <- list(age_band = "preschool", published_weekly_rate = 200)
+caps_cases <- data.frame(
+  case_id = c("a", "b", "c"),
+  as_of = c("2027-01-01", "2028-06-01", "2027-01-01"),
+  state = c("GA", "GA", "FL")
+)
+caps_cases$children <- list(list(caps_child), list(caps_child), list(caps_child))
+caps <- gcd_estimate_caps(
+  data = caps_cases, stage = "initial", eligibility_confirmed = TRUE,
+  ordinary_full_time = TRUE, family_size = 3, annual_applicable_income = 26000,
+  fee_waived = FALSE, provider_county = "Cobb", provider_type = "center"
+)
+caps[c("case_id", "status", "reason_code", "estimated_benefit_usd")]
+#> # A tibble: 3 × 4
+#>   case_id status            reason_code         estimated_benefit_usd
+#>   <chr>   <chr>             <chr>                               <dbl>
+#> 1 a       estimated         estimated                             175
+#> 2 b       unavailable_rules no_release_for_date                    NA
+#> 3 c       unavailable_rules state_not_covered                      NA
+```
+
 A missing estimate differs from an ordinary dataset's suppressed count.
 Never fill missing estimates with zero. Count unresolved cases separately
 when summarizing results. An HTTP or transport error raises a package error
@@ -248,7 +396,7 @@ This synthetic Atlanta Housing example assumes the agency already approved
 the tenancy, confirmed the payment standard and total tenant payment, and
 confirmed the ordinary subsidy formula applies. The two-bedroom multifamily
 sheet gives $25 for electric heat and $60 for other electricity. The
-allowance is $85 and monthly assistance is $1,125.
+allowance is $85 and the estimated monthly assistance is $1,125.
 
 
 ``` r
@@ -299,35 +447,12 @@ increase is pending. If the calculator derives DCA tenant payment from January
 decision. Itemized utilities require the confirmed region, bedroom column
 and rounding method.
 
-## Read plan guidance when an amount is unavailable
-
-LIHEAP exposes the published plan for heating and cooling. Here heating uses
-household size and annual income for a reference comparison. Both components
-accept a fuel-account credit and whether the household already received
-a payment for that component this program year.
-
-
-``` r
-heating <- gcd_assess_benefit(
-  "ga_liheap_heating", as_of = day, state = "GA", household_size = 2,
-  annual_income = 29000, fuel_credit = 0, previous_component_payment = FALSE,
-  include_trace = TRUE
-)
-heating$status
-#> [1] "unavailable_rules"
-heating$estimated_benefit_usd
-#> NULL
-tail(unlist(heating$trace$calculation), 1)
-#> [1] "Payment normally goes to the supplier. If there is no supplier agreement, the local agency pays the household to pay the bill."
-```
-
-The missing payment matrix leaves the amount unresolved. Use the plan
-guidance and the applicable local agency to understand the next step.
-
 ## Protect the household
 
 Select only the columns needed for the program. Avoid names, street
 addresses, government identifiers and free text. Estimates and assessments
-send facts to the API by POST. The package bypasses its caches. Returned
-tables echo facts, and assessments can include the entire submitted case.
-Keep private results out of logs, shared notebooks and support requests.
+send facts to the API by POST. The package bypasses its caches. Estimate
+tables carry only `case_id` and results. Assessments repeat the submitted
+case in `submitted_inputs`, a trace contains private inputs, and the CSV
+export repeats submitted facts. Keep private results out of logs, shared
+notebooks and support requests.

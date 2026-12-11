@@ -1,13 +1,24 @@
 # georgiacivicdata (development version)
 
-* Added nine Georgia benefit estimators, a generic estimator, a private
-  single-case assessment and three discovery functions. Both estimator
-  forms accept one case or a data frame, split requests at 1,000 rows
-  and preserve order. Returned amounts distinguish unresolved cases from
-  zero. See `vignette("benefits")` for worked examples.
-* Matched the staging calculator's SNAP, SSI, TANF, voucher, CAPS and LIHEAP
-  inputs. Results carry schedule and engine metadata where available.
-  `gcd_estimate_benefit_csv()` adds raw and spreadsheet-safe CSV exports.
+* Added Georgia benefit estimates for seven programs: the WIC produce
+  credit, SNAP, federal SSI, tenant-based housing vouchers, Georgia TANF,
+  the grandparent supplement and CAPS child care scholarships. Typed
+  shortcuts (`gcd_estimate_wic()` and the others) and the generic
+  `gcd_estimate_benefit()` accept one case or a data frame, split requests
+  at 1,000 rows and preserve order. `gcd_assess_benefit()` returns the next
+  question for a partial case. `gcd_benefits()`, `gcd_benefit_inputs()`,
+  `gcd_benefit_coverage()` and `gcd_benefit_releases()` find programs,
+  their inputs, their coverage and their dated rule releases.
+  `gcd_estimate_benefit_csv()` returns the API's raw or spreadsheet-safe
+  CSV. Results are estimates, not eligibility decisions. See
+  `vignette("benefits")` for worked examples.
+* Each benefit's estimates have fixed columns, in a fixed order and with
+  fixed types, whatever the household size, missing facts or outcome, and
+  an empty data frame returns them too. Submitted facts are not repeated.
+  Assessments have fixed elements. The R and Python packages share the
+  list of columns.
+* Results carry the API's `reason_code` and `reason_params` beside the
+  `reason` text, and `lang = "es"` returns the text in Spanish.
 
 # georgiacivicdata 0.1.0
 
