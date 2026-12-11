@@ -70,6 +70,7 @@ reference:
   - gcd_benefits
   - gcd_benefit_inputs
   - gcd_benefit_coverage
+  - gcd_benefit_releases
   - gcd_assess_benefit
   - gcd_estimate_benefit
   - gcd_estimate_benefit_csv
@@ -80,8 +81,6 @@ reference:
   - gcd_estimate_hcv
   - gcd_estimate_grg
   - gcd_estimate_caps
-  - gcd_estimate_liheap_heating
-  - gcd_estimate_liheap_cooling
 - title: Utilities
   contents:
   - gcd_meta

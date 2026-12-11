@@ -19,7 +19,8 @@ gcd_estimate_grg(
   qualifying_spouse_in_au = NULL,
   foster_care_or_per_diem = NULL,
   children = NULL,
-  ongoing_month = NULL
+  ongoing_month = NULL,
+  lang = "en"
 )
 }
 \arguments{
@@ -65,11 +66,18 @@ lives_with_grandparent, parent_in_home,
 tanf_receiving_or_approved_for_month.}
 
 \item{ongoing_month}{Logical. Is this an ongoing TANF payment month?}
+
+\item{lang}{\code{"en"} (the default) or \code{"es"}: the language of the reason
+and question text. Codes and amounts do not change.}
 }
 \value{
-A tibble with one row per case, in order. Inspect \code{status},
-\code{ruleset_id}, \code{source_ids} and \code{estimated_benefit_usd}. Missing amounts
-are unresolved. See \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}} for the full contract.
+A tibble with one row per case, in order, with the same columns and
+types on every call: \code{case_id}, \code{status}, \code{reason_code}, \code{reason},
+\code{reason_params}, \code{questions}, \code{ruleset_id}, \code{amount_period},
+\code{engine_revision}, \code{schedule_sha256}, \code{withdrawn}, \code{policy_references},
+\code{source_ids} and \code{estimated_benefit_usd}. Submitted facts are not
+repeated. A missing amount is unresolved: use \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}} for
+the next question. See \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}} for the full contract.
 }
 \description{
 A typed shortcut for \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}} using \code{ga_grg_monthly}.
@@ -102,13 +110,12 @@ Other benefits:
 \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}},
 \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}},
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
+\code{\link[=gcd_benefit_releases]{gcd_benefit_releases()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
 \code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},
-\code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},
-\code{\link[=gcd_estimate_liheap_heating]{gcd_estimate_liheap_heating()}},
 \code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}},
 \code{\link[=gcd_estimate_ssi]{gcd_estimate_ssi()}},
 \code{\link[=gcd_estimate_tanf]{gcd_estimate_tanf()}},

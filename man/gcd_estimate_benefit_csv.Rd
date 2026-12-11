@@ -4,7 +4,13 @@
 \alias{gcd_estimate_benefit_csv}
 \title{Export Georgia Benefit Estimates as CSV}
 \usage{
-gcd_estimate_benefit_csv(benefit, ..., data = NULL, spreadsheet_safe = FALSE)
+gcd_estimate_benefit_csv(
+  benefit,
+  ...,
+  data = NULL,
+  spreadsheet_safe = FALSE,
+  lang = "en"
+)
 }
 \arguments{
 \item{benefit}{Exact \code{benefit_id} from \code{\link[=gcd_benefits]{gcd_benefits()}}.}
@@ -14,16 +20,23 @@ these values apply to all rows and cannot duplicate column names.}
 
 \item{data}{Optional data frame with one row per case and only API
 input columns. Use text for \code{case_id} and ZIP codes. Use list-columns
-for nested records. Requests contain up to 1,000 rows each.}
+for nested records. Requests contain up to 1,000 rows each. A data
+frame with no rows returns an empty result without a request.}
 
 \item{spreadsheet_safe}{Logical. Use \code{TRUE} for a spreadsheet. The API
 prefixes potentially formula-like text cells and headers with an
 apostrophe. \code{FALSE} returns raw CSV.}
+
+\item{lang}{\code{"en"} (the default) or \code{"es"}: the language of the reason and
+question text. Codes and amounts do not change.}
 }
 \value{
-A character string containing CSV in input order. Missing amounts
-are blank. Source IDs and policy references are JSON arrays encoded as
-text in their CSV fields.
+A character string containing the API's CSV in input order.
+Unlike \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}}, it repeats the submitted facts, with
+nested facts in numbered columns such as \code{children_1_age_band}, so its
+columns depend on the cases. Missing amounts are blank.
+\code{reason_params}, \code{questions}, \code{source_ids} and \code{policy_references} are
+JSON text.
 }
 \description{
 Export up to 1,000 cases for one benefit using the same facts as
@@ -42,13 +55,12 @@ Other benefits:
 \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}},
 \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}},
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
+\code{\link[=gcd_benefit_releases]{gcd_benefit_releases()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},
-\code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},
-\code{\link[=gcd_estimate_liheap_heating]{gcd_estimate_liheap_heating()}},
 \code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}},
 \code{\link[=gcd_estimate_ssi]{gcd_estimate_ssi()}},
 \code{\link[=gcd_estimate_tanf]{gcd_estimate_tanf()}},

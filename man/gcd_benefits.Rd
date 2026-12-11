@@ -11,7 +11,8 @@ A tibble with one row per benefit. Columns are \code{benefit_id},
 \code{amount_period}, \code{unit}, \code{payee}, \code{coverage} and \code{has_input_schema}.
 }
 \description{
-Check \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}} for a particular date before collecting facts.
+Check \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}} for a particular date before collecting facts,
+and \code{\link[=gcd_benefit_releases]{gcd_benefit_releases()}} for the approved rule releases.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
@@ -23,13 +24,12 @@ Other benefits:
 \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}},
 \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}},
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
+\code{\link[=gcd_benefit_releases]{gcd_benefit_releases()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
 \code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},
-\code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},
-\code{\link[=gcd_estimate_liheap_heating]{gcd_estimate_liheap_heating()}},
 \code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}},
 \code{\link[=gcd_estimate_ssi]{gcd_estimate_ssi()}},
 \code{\link[=gcd_estimate_tanf]{gcd_estimate_tanf()}},

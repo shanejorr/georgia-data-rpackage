@@ -4,7 +4,7 @@
 \alias{gcd_estimate_benefit}
 \title{Estimate One Georgia Benefit for One or Many Cases}
 \usage{
-gcd_estimate_benefit(benefit, ..., data = NULL)
+gcd_estimate_benefit(benefit, ..., data = NULL, lang = "en")
 }
 \arguments{
 \item{benefit}{Exact \code{benefit_id} from \code{\link[=gcd_benefits]{gcd_benefits()}}.}
@@ -14,25 +14,34 @@ these values apply to all rows and cannot duplicate column names.}
 
 \item{data}{Optional data frame with one row per case and only API
 input columns. Use text for \code{case_id} and ZIP codes. Use list-columns
-for nested records. Requests contain up to 1,000 rows each.}
+for nested records. Requests contain up to 1,000 rows each. A data
+frame with no rows returns an empty result without a request.}
+
+\item{lang}{\code{"en"} (the default) or \code{"es"}: the language of the reason and
+question text. Codes and amounts do not change.}
 }
 \value{
-A tibble with submitted fields, \code{status}, \code{reason}, \code{ruleset_id},
-\code{amount_period}, a \code{source_ids} list-column and \code{estimated_benefit_usd}.
-When reported, \code{engine_revision} identifies the running code,
-\code{schedule_sha256} identifies the selected schedule, and \code{withdrawn} marks
-its withdrawal status. The \code{policy_references} list-column holds supplemental URLs.
-Rows retain input order. Voucher results also report the applicable payment
-standard, utility allowance, owner payments and utility reimbursements.
-Only \code{estimated} and \code{ineligible} resolve an
-amount. For \code{needs_input}, \code{invalid_input} or \code{unavailable_rules}, keep
-the amount missing. Never replace it with zero.
+A tibble with one row per case, in input order, and the same
+columns and types on every call for a benefit: \code{case_id}, \code{status},
+\code{reason_code}, \code{reason}, \code{reason_params}, \code{questions}, \code{ruleset_id},
+\code{amount_period}, \code{engine_revision}, \code{schedule_sha256}, \code{withdrawn},
+\code{policy_references}, \code{source_ids}, any program amounts and
+\code{estimated_benefit_usd}. Submitted facts are not repeated: join the
+result to your cases by row order or \code{case_id}. \code{reason_params} and
+\code{questions} are the API's JSON text. \code{policy_references} and
+\code{source_ids} are list-columns of character vectors. Branch on
+\code{reason_code}, not on the \code{reason} text. Voucher results add
+\code{payment_standard_usd}, \code{utility_allowance_usd}, \code{owner_payment_usd}
+and \code{utility_reimbursement_usd}. Only \code{estimated} and \code{ineligible}
+resolve an amount. For \code{needs_input}, \code{invalid_input} or
+\code{unavailable_rules}, keep the amount missing. Never replace it with zero.
 }
 \description{
 Submit confirmed household inputs in a private POST body. The package
 never caches requests or responses for estimates. For program-specific
 arguments use a shortcut such as \code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}} or
 \code{\link[=gcd_estimate_wic]{gcd_estimate_wic()}}. Use \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}} for missing facts.
+Results are estimates, not eligibility decisions.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
@@ -49,13 +58,12 @@ Other benefits:
 \code{\link[=gcd_assess_benefit]{gcd_assess_benefit()}},
 \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}},
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
+\code{\link[=gcd_benefit_releases]{gcd_benefit_releases()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},
-\code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},
-\code{\link[=gcd_estimate_liheap_heating]{gcd_estimate_liheap_heating()}},
 \code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}},
 \code{\link[=gcd_estimate_ssi]{gcd_estimate_ssi()}},
 \code{\link[=gcd_estimate_tanf]{gcd_estimate_tanf()}},

@@ -25,9 +25,15 @@
 #' @param substitution Character. Food exchanged for produce credit. Use none
 #'   only when confirmed. Choices include none, full_juice, half_jarred,
 #'   full_jarred, unknown, declined.
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason
+#'   and question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in order, with the same columns and
+#'   types on every call: `case_id`, `status`, `reason_code`, `reason`,
+#'   `reason_params`, `questions`, `ruleset_id`, `amount_period`,
+#'   `engine_revision`, `schedule_sha256`, `withdrawn`, `policy_references`,
+#'   `source_ids` and `estimated_benefit_usd`. Submitted facts are not
+#'   repeated. A missing amount is unresolved: use [gcd_assess_benefit()] for
+#'   the next question. See [gcd_estimate_benefit()] for the full contract.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -45,7 +51,8 @@ gcd_estimate_wic <- function(..., data = NULL,
     ruleset_id = NULL,
     issued_package = NULL,
     issuance_period = NULL,
-    substitution = NULL) {
+    substitution = NULL,
+    lang = "en") {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
@@ -56,7 +63,7 @@ gcd_estimate_wic <- function(..., data = NULL,
     issuance_period = issuance_period,
     substitution = substitution
   ))
-  estimate_cases("wic_produce", facts, data, typed = TRUE)
+  estimate_cases("wic_produce", facts, data, typed = TRUE, lang = lang)
 }
 
 #' Estimate the Monthly SNAP Allotment
@@ -125,9 +132,15 @@ gcd_estimate_wic <- function(..., data = NULL,
 #'   or entitled to a utility allowance?
 #' @param homeless_deduction Logical. Is a homeless shelter deduction
 #'   applicable?
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason
+#'   and question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in order, with the same columns and
+#'   types on every call: `case_id`, `status`, `reason_code`, `reason`,
+#'   `reason_params`, `questions`, `ruleset_id`, `amount_period`,
+#'   `engine_revision`, `schedule_sha256`, `withdrawn`, `policy_references`,
+#'   `source_ids` and `estimated_benefit_usd`. Submitted facts are not
+#'   repeated. A missing amount is unresolved: use [gcd_assess_benefit()] for
+#'   the next question. See [gcd_estimate_benefit()] for the full contract.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -182,7 +195,8 @@ gcd_estimate_snap <- function(..., data = NULL,
     medical_expenses = NULL,
     shelter_cost = NULL,
     utility_responsibility = NULL,
-    homeless_deduction = NULL) {
+    homeless_deduction = NULL,
+    lang = "en") {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
@@ -213,7 +227,7 @@ gcd_estimate_snap <- function(..., data = NULL,
     utility_responsibility = utility_responsibility,
     homeless_deduction = homeless_deduction
   ))
-  estimate_cases("snap", facts, data, typed = TRUE)
+  estimate_cases("snap", facts, data, typed = TRUE, lang = lang)
 }
 
 #' Estimate the Monthly Federal SSI Payment
@@ -284,9 +298,15 @@ gcd_estimate_snap <- function(..., data = NULL,
 #'   earnings in the second calendar month before the payment month?
 #' @param budget_unearned Numeric or decimal text. What was ordinary unearned
 #'   cash income in that same earlier budget month?
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason
+#'   and question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in order, with the same columns and
+#'   types on every call: `case_id`, `status`, `reason_code`, `reason`,
+#'   `reason_params`, `questions`, `ruleset_id`, `amount_period`,
+#'   `engine_revision`, `schedule_sha256`, `withdrawn`, `policy_references`,
+#'   `source_ids` and `estimated_benefit_usd`. Submitted facts are not
+#'   repeated. A missing amount is unresolved: use [gcd_assess_benefit()] for
+#'   the next question. See [gcd_estimate_benefit()] for the full contract.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -330,7 +350,8 @@ gcd_estimate_ssi <- function(..., data = NULL,
     current_earned = NULL,
     current_unearned = NULL,
     budget_earned = NULL,
-    budget_unearned = NULL) {
+    budget_unearned = NULL,
+    lang = "en") {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
@@ -358,7 +379,7 @@ gcd_estimate_ssi <- function(..., data = NULL,
     budget_earned = budget_earned,
     budget_unearned = budget_unearned
   ))
-  estimate_cases("ssi_federal", facts, data, typed = TRUE)
+  estimate_cases("ssi_federal", facts, data, typed = TRUE, lang = lang)
 }
 
 #' Estimate the Monthly Tenant-Based Housing Voucher Assistance
@@ -463,9 +484,17 @@ gcd_estimate_ssi <- function(..., data = NULL,
 #'   in dollars. Omit to supply its components.
 #' @param monthly_adjusted_income Numeric or decimal text. Monthly adjusted
 #'   income in dollars.
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason
+#'   and question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in order, with the same columns and
+#'   types on every call: `case_id`, `status`, `reason_code`, `reason`,
+#'   `reason_params`, `questions`, `ruleset_id`, `amount_period`,
+#'   `engine_revision`, `schedule_sha256`, `withdrawn`, `policy_references`,
+#'   `source_ids`, `payment_standard_usd`, `utility_allowance_usd`,
+#'   `owner_payment_usd`, `utility_reimbursement_usd` and
+#'   `estimated_benefit_usd`. Submitted facts are not repeated. A missing
+#'   amount is unresolved: use [gcd_assess_benefit()] for the next question.
+#'   See [gcd_estimate_benefit()] for the full contract.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -519,7 +548,8 @@ gcd_estimate_hcv <- function(..., data = NULL,
     applicable_minimum_rent = NULL,
     designated_welfare_rent = NULL,
     documented_ttp = NULL,
-    monthly_adjusted_income = NULL) {
+    monthly_adjusted_income = NULL,
+    lang = "en") {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
@@ -559,7 +589,7 @@ gcd_estimate_hcv <- function(..., data = NULL,
     documented_ttp = documented_ttp,
     monthly_adjusted_income = monthly_adjusted_income
   ))
-  estimate_cases("hcv_tenant_based", facts, data, typed = TRUE)
+  estimate_cases("hcv_tenant_based", facts, data, typed = TRUE, lang = lang)
 }
 
 #' Estimate the Monthly Georgia TANF Cash Grant
@@ -625,9 +655,15 @@ gcd_estimate_hcv <- function(..., data = NULL,
 #'   employment. Record fields include worker_number,
 #'   under_two_for_budget_month, verified_monthly_expense.
 #' @param child_only Logical. Is this an approved child-only assistance unit?
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason
+#'   and question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in order, with the same columns and
+#'   types on every call: `case_id`, `status`, `reason_code`, `reason`,
+#'   `reason_params`, `questions`, `ruleset_id`, `amount_period`,
+#'   `engine_revision`, `schedule_sha256`, `withdrawn`, `policy_references`,
+#'   `source_ids` and `estimated_benefit_usd`. Submitted facts are not
+#'   repeated. A missing amount is unresolved: use [gcd_assess_benefit()] for
+#'   the next question. See [gcd_estimate_benefit()] for the full contract.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -672,7 +708,8 @@ gcd_estimate_tanf <- function(..., data = NULL,
     sanctions_or_time_limit = NULL,
     dependent_care_expenses = NULL,
     dependent_care = NULL,
-    child_only = NULL) {
+    child_only = NULL,
+    lang = "en") {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
@@ -700,7 +737,7 @@ gcd_estimate_tanf <- function(..., data = NULL,
     dependent_care = dependent_care,
     child_only = child_only
   ))
-  estimate_cases("ga_tanf", facts, data, typed = TRUE)
+  estimate_cases("ga_tanf", facts, data, typed = TRUE, lang = lang)
 }
 
 #' Estimate the Monthly Georgia Grandparent Supplement
@@ -736,9 +773,15 @@ gcd_estimate_tanf <- function(..., data = NULL,
 #'   lives_with_grandparent, parent_in_home,
 #'   tanf_receiving_or_approved_for_month.
 #' @param ongoing_month Logical. Is this an ongoing TANF payment month?
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason
+#'   and question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in order, with the same columns and
+#'   types on every call: `case_id`, `status`, `reason_code`, `reason`,
+#'   `reason_params`, `questions`, `ruleset_id`, `amount_period`,
+#'   `engine_revision`, `schedule_sha256`, `withdrawn`, `policy_references`,
+#'   `source_ids` and `estimated_benefit_usd`. Submitted facts are not
+#'   repeated. A missing amount is unresolved: use [gcd_assess_benefit()] for
+#'   the next question. See [gcd_estimate_benefit()] for the full contract.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -773,7 +816,8 @@ gcd_estimate_grg <- function(..., data = NULL,
     qualifying_spouse_in_au = NULL,
     foster_care_or_per_diem = NULL,
     children = NULL,
-    ongoing_month = NULL) {
+    ongoing_month = NULL,
+    lang = "en") {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
@@ -790,7 +834,7 @@ gcd_estimate_grg <- function(..., data = NULL,
     children = children,
     ongoing_month = ongoing_month
   ))
-  estimate_cases("ga_grg_monthly", facts, data, typed = TRUE)
+  estimate_cases("ga_grg_monthly", facts, data, typed = TRUE, lang = lang)
 }
 
 #' Estimate the Weekly Georgia CAPS Child Care Scholarship
@@ -845,9 +889,15 @@ gcd_estimate_grg <- function(..., data = NULL,
 #'   dfcs_custody, date_of_birth, qualifying_disability, negotiated_rate,
 #'   authorized_weekly_rate, citizenship_requirement_met,
 #'   immunization_requirement_met.
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason
+#'   and question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in order, with the same columns and
+#'   types on every call: `case_id`, `status`, `reason_code`, `reason`,
+#'   `reason_params`, `questions`, `ruleset_id`, `amount_period`,
+#'   `engine_revision`, `schedule_sha256`, `withdrawn`, `policy_references`,
+#'   `source_ids` and `estimated_benefit_usd`. Submitted facts are not
+#'   repeated. A missing amount is unresolved: use [gcd_assess_benefit()] for
+#'   the next question. See [gcd_estimate_benefit()] for the full contract.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -896,7 +946,8 @@ gcd_estimate_caps <- function(..., data = NULL,
     fee_waived = NULL,
     provider_county = NULL,
     provider_type = NULL,
-    children = NULL) {
+    children = NULL,
+    lang = "en") {
   if (...length()) benefit_error("Supply only exact, named benefit arguments.")
   facts <- compact(list(
     as_of = as_of,
@@ -917,127 +968,5 @@ gcd_estimate_caps <- function(..., data = NULL,
     provider_type = provider_type,
     children = children
   ))
-  estimate_cases("ga_caps", facts, data, typed = TRUE)
-}
-
-#' Estimate the Seasonal Georgia LIHEAP Heating Award
-#'
-#' A typed shortcut for [gcd_estimate_benefit()] using `ga_liheap_heating`.
-#' Use [gcd_assess_benefit()] for questions about a partial case.
-#' The accepted plan provides guidance. The API returns `unavailable_rules`
-#' and a missing amount while the payment matrix is unavailable.
-#' Use [gcd_assess_benefit()] with `include_trace = TRUE` for the guidance.
-#'
-#' @param ... Reserved. Supply all arguments by their exact names.
-#' @param data Optional data frame with one row per case. Named facts
-#'   apply to all rows and cannot duplicate columns.
-#' @param as_of Date or character. Which date is the estimate for?
-#' @param state Character. In which state do you live?
-#' @param case_id Character. Optional opaque string for matching results to
-#'   cases. Avoid personal identifiers.
-#' @param ruleset_id Character. Optional release ID returned by coverage or an
-#'   earlier assessment.
-#' @param household_size Whole number. How many people are in the household?
-#' @param annual_income Numeric or decimal text. Annual household income in
-#'   dollars for comparison with the published heating limits.
-#' @param fuel_credit Numeric or decimal text. Credit on this particular fuel
-#'   account, in dollars.
-#' @param previous_component_payment Logical. Already received a regular or
-#'   crisis benefit for this same component this program year?
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
-#' @family benefits
-#' @export
-#' @examplesIf interactive()
-#' result <- gcd_estimate_liheap_heating(
-#'   as_of = "2026-12-10",
-#'   state = "GA",
-#'   household_size = 2,
-#'   annual_income = 29000,
-#'   fuel_credit = 0,
-#'   previous_component_payment = FALSE
-#' )
-#' result[c("status", "estimated_benefit_usd")]
-gcd_estimate_liheap_heating <- function(..., data = NULL,
-    as_of = NULL,
-    state = NULL,
-    case_id = NULL,
-    ruleset_id = NULL,
-    household_size = NULL,
-    annual_income = NULL,
-    fuel_credit = NULL,
-    previous_component_payment = NULL) {
-  if (...length()) benefit_error("Supply only exact, named benefit arguments.")
-  facts <- compact(list(
-    as_of = as_of,
-    state = state,
-    case_id = case_id,
-    ruleset_id = ruleset_id,
-    household_size = household_size,
-    annual_income = annual_income,
-    fuel_credit = fuel_credit,
-    previous_component_payment = previous_component_payment
-  ))
-  estimate_cases("ga_liheap_heating", facts, data, typed = TRUE)
-}
-
-#' Estimate the Seasonal Georgia LIHEAP Cooling Award
-#'
-#' A typed shortcut for [gcd_estimate_benefit()] using `ga_liheap_cooling`.
-#' Use [gcd_assess_benefit()] for questions about a partial case.
-#' The accepted plan provides guidance. The API returns `unavailable_rules`
-#' and a missing amount while the payment matrix is unavailable.
-#' Use [gcd_assess_benefit()] with `include_trace = TRUE` for the guidance.
-#'
-#' @param ... Reserved. Supply all arguments by their exact names.
-#' @param data Optional data frame with one row per case. Named facts
-#'   apply to all rows and cannot duplicate columns.
-#' @param as_of Date or character. Which date is the estimate for?
-#' @param state Character. In which state do you live?
-#' @param case_id Character. Optional opaque string for matching results to
-#'   cases. Avoid personal identifiers.
-#' @param ruleset_id Character. Optional release ID returned by coverage or an
-#'   earlier assessment.
-#' @param household_size Whole number. How many people are in the household?
-#' @param annual_income Numeric or decimal text. Annual household income in
-#'   dollars for comparison with the published heating limits.
-#' @param fuel_credit Numeric or decimal text. Credit on this particular fuel
-#'   account, in dollars.
-#' @param previous_component_payment Logical. Already received a regular or
-#'   crisis benefit for this same component this program year?
-#' @returns A tibble with one row per case, in order. Inspect `status`,
-#'   `ruleset_id`, `source_ids` and `estimated_benefit_usd`. Missing amounts
-#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.
-#' @family benefits
-#' @export
-#' @examplesIf interactive()
-#' result <- gcd_estimate_liheap_cooling(
-#'   as_of = "2026-12-10",
-#'   state = "GA",
-#'   fuel_credit = 0,
-#'   previous_component_payment = FALSE
-#' )
-#' result[c("status", "estimated_benefit_usd")]
-gcd_estimate_liheap_cooling <- function(..., data = NULL,
-    as_of = NULL,
-    state = NULL,
-    case_id = NULL,
-    ruleset_id = NULL,
-    household_size = NULL,
-    annual_income = NULL,
-    fuel_credit = NULL,
-    previous_component_payment = NULL) {
-  if (...length()) benefit_error("Supply only exact, named benefit arguments.")
-  facts <- compact(list(
-    as_of = as_of,
-    state = state,
-    case_id = case_id,
-    ruleset_id = ruleset_id,
-    household_size = household_size,
-    annual_income = annual_income,
-    fuel_credit = fuel_credit,
-    previous_component_payment = previous_component_payment
-  ))
-  estimate_cases("ga_liheap_cooling", facts, data, typed = TRUE)
+  estimate_cases("ga_caps", facts, data, typed = TRUE, lang = lang)
 }

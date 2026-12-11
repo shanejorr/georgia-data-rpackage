@@ -4,7 +4,7 @@
 \alias{gcd_assess_benefit}
 \title{Assess One Georgia Benefit Case}
 \usage{
-gcd_assess_benefit(benefit, ..., include_trace = FALSE)
+gcd_assess_benefit(benefit, ..., include_trace = FALSE, lang = "en")
 }
 \arguments{
 \item{benefit}{Exact \code{benefit_id} from \code{\link[=gcd_benefits]{gcd_benefits()}}.}
@@ -13,12 +13,23 @@ gcd_assess_benefit(benefit, ..., include_trace = FALSE)
 and \code{FALSE} explicitly. Leave out unconfirmed facts.}
 
 \item{include_trace}{Logical. Request the case's calculation and inputs.}
+
+\item{lang}{\code{"en"} (the default) or \code{"es"}: the language of the reason, the
+questions and the calculation lines. Codes, field names, choices and
+amounts do not change.}
 }
 \value{
-A named list with submitted inputs, status, questions, release,
-payment period, source identifiers, any policy references and amount.
-Release details include \code{engine_revision}, \code{schedule_sha256} and
-\code{withdrawn} when reported. Unresolved amounts are \code{NULL}. Check
+A named list with the same elements, in the same order, for every
+assessment of a benefit: the benefit's estimate columns (\code{case_id},
+\code{status}, \code{reason_code}, \code{reason}, \code{reason_params}, \code{questions},
+\code{ruleset_id}, \code{amount_period}, \code{engine_revision}, \code{schedule_sha256},
+\code{withdrawn}, \code{policy_references}, \code{source_ids}, any program amounts and
+\code{estimated_benefit_usd}), then \code{calculation}, \code{submitted_inputs} and
+\code{trace}. \code{reason_params} is a named list and \code{questions} a tibble with one
+row per question (\code{field}, \code{unit}, \code{type}, \code{choices}, \code{code}, \code{question},
+\code{why}, \code{answer_state}), with no rows when none is needed. Missing values
+are typed \code{NA}, lists are empty vectors, and \code{trace} is \code{NULL} unless
+requested. Branch on \code{reason_code}, not on the \code{reason} text. Check
 \code{status} before using the amount.
 }
 \description{
@@ -29,20 +40,21 @@ Keep the response private, especially when requesting a trace.
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 gcd_assess_benefit("wic_produce", state = "GA", as_of = "2027-01-01")
+gcd_assess_benefit("wic_produce", state = "GA", as_of = "2027-01-01",
+                   issued_package = "child", lang = "es")
 \dontshow{\}) # examplesIf}
 }
 \seealso{
 Other benefits:
 \code{\link[=gcd_benefit_coverage]{gcd_benefit_coverage()}},
 \code{\link[=gcd_benefit_inputs]{gcd_benefit_inputs()}},
+\code{\link[=gcd_benefit_releases]{gcd_benefit_releases()}},
 \code{\link[=gcd_benefits]{gcd_benefits()}},
 \code{\link[=gcd_estimate_benefit]{gcd_estimate_benefit()}},
 \code{\link[=gcd_estimate_benefit_csv]{gcd_estimate_benefit_csv()}},
 \code{\link[=gcd_estimate_caps]{gcd_estimate_caps()}},
 \code{\link[=gcd_estimate_grg]{gcd_estimate_grg()}},
 \code{\link[=gcd_estimate_hcv]{gcd_estimate_hcv()}},
-\code{\link[=gcd_estimate_liheap_cooling]{gcd_estimate_liheap_cooling()}},
-\code{\link[=gcd_estimate_liheap_heating]{gcd_estimate_liheap_heating()}},
 \code{\link[=gcd_estimate_snap]{gcd_estimate_snap()}},
 \code{\link[=gcd_estimate_ssi]{gcd_estimate_ssi()}},
 \code{\link[=gcd_estimate_tanf]{gcd_estimate_tanf()}},

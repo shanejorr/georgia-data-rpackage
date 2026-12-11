@@ -17,8 +17,13 @@ PROGRAMS = {
     "ga_tanf": ("tanf", "Georgia TANF Cash Grant"),
     "ga_grg_monthly": ("grg", "Georgia Grandparent Supplement"),
     "ga_caps": ("caps", "Georgia CAPS Child Care Scholarship"),
-    "ga_liheap_heating": ("liheap_heating", "Georgia LIHEAP Heating Award"),
-    "ga_liheap_cooling": ("liheap_cooling", "Georgia LIHEAP Cooling Award"),
+}
+# Program amounts reported before estimated_benefit_usd (benefit_result_columns).
+RESULT_COLUMNS = {
+    "hcv_tenant_based": (
+        "payment_standard_usd", "utility_allowance_usd", "owner_payment_usd",
+        "utility_reimbursement_usd",
+    ),
 }
 HELP = {
     "as_of": "Georgia benefit date, either a date or YYYY-MM-DD, starting 2026-12-10.",
@@ -58,7 +63,7 @@ HELP = {
 
 
 def schema_for(item):
-    # Until LIHEAP has a published fact schema, send only the common envelope.
+    # A program without a published fact schema takes only the common envelope.
     return item["fact_schema"] or {
         "properties": {
             field: {"type": "string", **({"format": "date"} if field == "as_of" else {})}
@@ -176,12 +181,6 @@ def render(items):
             f"#' A typed shortcut for [gcd_estimate_benefit()] using \x60{program}\x60.",
             "#' Use [gcd_assess_benefit()] for questions about a partial case.",
         ]
-        if program.startswith("ga_liheap_"):
-            lines += [
-                "#' The accepted plan provides guidance. The API returns \x60unavailable_rules\x60",
-                "#' and a missing amount while the payment matrix is unavailable.",
-                "#' Use [gcd_assess_benefit()] with \x60include_trace = TRUE\x60 for the guidance.",
-            ]
         lines += [
             "#'", "#' @param ... Reserved. Supply all arguments by their exact names.",
             "#' @param data Optional data frame with one row per case. Named facts",
@@ -190,19 +189,31 @@ def render(items):
         for k, v in props.items():
             text = f"@param {k} {kind(v, schema)}. {description(k, v, schema)}"
             lines += ["#' " + line for line in textwrap.wrap(text, 76, subsequent_indent="  ", break_on_hyphens=False)]
+        names = [
+            "case_id", "status", "reason_code", "reason", "reason_params", "questions",
+            "ruleset_id", "amount_period", "engine_revision", "schedule_sha256", "withdrawn",
+            "policy_references", "source_ids", *RESULT_COLUMNS.get(program, ()),
+        ]
+        returns = (
+            "@returns A tibble with one row per case, in order, with the same columns and "
+            "types on every call: " + ", ".join(f"\x60{n}\x60" for n in names)
+            + " and \x60estimated_benefit_usd\x60. Submitted facts are not repeated. A missing "
+            "amount is unresolved: use [gcd_assess_benefit()] for the next question. See "
+            "[gcd_estimate_benefit()] for the full contract."
+        )
         lines += [
-            "#' @returns A tibble with one row per case, in order. Inspect \x60status\x60,",
-            "#'   \x60ruleset_id\x60, \x60source_ids\x60 and \x60estimated_benefit_usd\x60. Missing amounts",
-            "#'   are unresolved. See [gcd_estimate_benefit()] for the full contract.",
+            '#\' @param lang \x60"en"\x60 (the default) or \x60"es"\x60: the language of the reason',
+            "#'   and question text. Codes and amounts do not change.",
+            *["#' " + line for line in textwrap.wrap(returns, 76, subsequent_indent="  ", break_on_hyphens=False)],
             "#' @family benefits", "#' @export", "#' @examplesIf interactive()",
             *example(short, examples[program]),
             f"gcd_estimate_{short} <- function(..., data = NULL,",
-            ",\n".join(f"    {k} = NULL" for k in props) + ") {",
+            ",\n".join(f"    {k} = NULL" for k in props) + ",\n    lang = \"en\") {",
             '  if (...length()) benefit_error("Supply only exact, named benefit arguments.")',
             "  facts <- compact(list(",
             ",\n".join(f"    {k} = {k}" for k in props),
             "  ))",
-            f'  estimate_cases("{program}", facts, data, typed = TRUE)', "}",
+            f'  estimate_cases("{program}", facts, data, typed = TRUE, lang = lang)', "}",
         ]
     return "\n".join(lines) + "\n"
 

@@ -7,6 +7,55 @@ benefit_bad_response <- function() {
   benefit_error("Unexpected calculator response.", "invalid_response")
 }
 
+# Each benefit's output columns are fixed: the same names, order and types for
+# any input. tests/testthat/fixtures/benefit-columns.json lists them, and the
+# Python package commits an identical copy. Submitted facts are not echoed,
+# because the API flattens nested facts into a varying number of columns
+# (children_1_...).
+benefit_references <- c("policy_references", "source_ids")
+benefit_head <- c("case_id", "status", "reason_code", "reason", "reason_params", "questions")
+benefit_middle <- c("ruleset_id", "amount_period", "engine_revision", "schedule_sha256",
+                    "withdrawn", benefit_references)
+# Result columns a program reports before estimated_benefit_usd.
+benefit_result_columns <- list(
+  hcv_tenant_based = c("payment_standard_usd", "utility_allowance_usd",
+                       "owner_payment_usd", "utility_reimbursement_usd")
+)
+benefit_question_columns <- c("field", "unit", "type", "choices", "code", "question",
+                              "why", "answer_state")
+benefit_release_types <- c(
+  benefit_id = "string", ruleset_id = "string", valid_from = "date",
+  valid_until = "date", valid_through = "date", released_at = "datetime",
+  withdrawn = "boolean", schedule_sha256 = "string", selected_today = "boolean"
+)
+
+benefit_amounts <- function(benefit) {
+  c(benefit_result_columns[[benefit]], "estimated_benefit_usd")
+}
+
+benefit_estimate_columns <- function(benefit) {
+  c(benefit_head, benefit_middle, benefit_amounts(benefit))
+}
+
+benefit_assessment_keys <- function(benefit) {
+  c(benefit_estimate_columns(benefit), "calculation", "submitted_inputs", "trace")
+}
+
+benefit_estimate_types <- function(benefit) {
+  columns <- setdiff(benefit_estimate_columns(benefit), benefit_references)
+  types <- stats::setNames(rep("string", length(columns)), columns)
+  types[["withdrawn"]] <- "boolean"
+  types[benefit_amounts(benefit)] <- "number"
+  types
+}
+
+benefit_lang <- function(lang) {
+  if (!is_string(lang) || !lang %in% c("en", "es")) {
+    benefit_error('Use lang = "en" or lang = "es".')
+  }
+  lang
+}
+
 benefit_id <- function(x) {
   if (!is_string(x) || !grepl("^[a-z][a-z0-9_]*$", x)) {
     benefit_error("Use a benefit_id from gcd_benefits().")
@@ -40,7 +89,8 @@ benefit_parts <- function(node, schema) {
 
 #' List Georgia Benefits
 #'
-#' Check [gcd_benefit_coverage()] for a particular date before collecting facts.
+#' Check [gcd_benefit_coverage()] for a particular date before collecting facts,
+#' and [gcd_benefit_releases()] for the approved rule releases.
 #' @returns A tibble with one row per benefit. Columns are `benefit_id`,
 #'   `amount_period`, `unit`, `payee`, `coverage` and `has_input_schema`.
 #' @family benefits
@@ -157,10 +207,41 @@ gcd_benefit_coverage <- function(benefit, as_of, ruleset_id = NULL,
     }
   }
   result <- gcd_get_json(c("benefits", benefit_id(benefit), "coverage"), query)
-  if (!is.list(result) || is.null(result$status)) benefit_bad_response()
+  if (!is.list(result) || is.null(result[["status"]])) benefit_bad_response()
   types <- c(as_of = "date", valid_from = "date", valid_until = "date",
              benefit_provenance_types)
   apply_schema_types(records_to_tibble(list(result)), types)
+}
+
+#' List Georgia Benefit Rule Releases
+#'
+#' Lists the approved, dated rule releases of every benefit, or of one. The
+#' list holds no household facts.
+#' @param benefit Optional exact `benefit_id` from [gcd_benefits()]. Leave
+#'   `NULL` for every benefit.
+#' @returns A tibble with one row per release, newest first within each
+#'   benefit, benefits in catalog order: `benefit_id`, `ruleset_id`,
+#'   `valid_from`, `valid_until` (exclusive), `valid_through` (the last date
+#'   covered), `released_at` (UTC), `withdrawn`, `schedule_sha256` and
+#'   `selected_today`. `selected_today` marks the release an unpinned request
+#'   dated today, in Georgia, uses. A withdrawn release is never selected,
+#'   but its `ruleset_id` can still be pinned to replay an earlier estimate.
+#'   The columns are the same for every call.
+#' @family benefits
+#' @export
+#' @examplesIf interactive()
+#' gcd_benefit_releases("hcv_tenant_based")
+gcd_benefit_releases <- function(benefit = NULL) {
+  query <- if (is.null(benefit)) list() else list(benefit_id = benefit_id(benefit))
+  result <- gcd_get_json(c("benefits", "releases"), query)
+  items <- if (is.list(result) && !is.null(names(result))) result[["releases"]]
+  if (!is.list(items) || !all(vapply(items, function(x) {
+    is.list(x) && !is.null(names(x))
+  }, logical(1)))) {
+    benefit_bad_response()
+  }
+  df <- records_to_tibble(items, names(benefit_release_types))
+  apply_schema_types(df, benefit_release_types)
 }
 
 # Only installed public schemas may be reused. Never keep submitted facts.
@@ -261,8 +342,10 @@ benefit_facts <- function(facts, schema, strict) {
 benefit_provenance_types <- c(engine_revision = "string", schedule_sha256 = "string",
                               withdrawn = "boolean")
 
-benefit_post <- function(benefit, operation, body, spreadsheet_safe = NULL) {
-  query <- if (isTRUE(spreadsheet_safe)) list(spreadsheet_safe = "true") else list()
+benefit_post <- function(benefit, operation, body, spreadsheet_safe = NULL, lang = NULL) {
+  # /estimate takes lang in its query string; /assess takes it in the body.
+  query <- compact(list(lang = lang,
+                        spreadsheet_safe = if (isTRUE(spreadsheet_safe)) "true"))
   req <- gcd_request(c("benefits", benefit, operation), query, cache = FALSE)
   if (!is.null(spreadsheet_safe)) req <- httr2::req_headers(req, Accept = "text/csv")
   req <- httr2::req_options(req, followlocation = FALSE)
@@ -292,60 +375,151 @@ benefit_post <- function(benefit, operation, body, spreadsheet_safe = NULL) {
 #' @param ... Structured, named facts from [gcd_benefit_inputs()]. Supply known zeroes
 #'   and `FALSE` explicitly. Leave out unconfirmed facts.
 #' @param include_trace Logical. Request the case's calculation and inputs.
-#' @returns A named list with submitted inputs, status, questions, release,
-#'   payment period, source identifiers, any policy references and amount.
-#'   Release details include `engine_revision`, `schedule_sha256` and
-#'   `withdrawn` when reported. Unresolved amounts are `NULL`. Check
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason, the
+#'   questions and the calculation lines. Codes, field names, choices and
+#'   amounts do not change.
+#' @returns A named list with the same elements, in the same order, for every
+#'   assessment of a benefit: the benefit's estimate columns (`case_id`,
+#'   `status`, `reason_code`, `reason`, `reason_params`, `questions`,
+#'   `ruleset_id`, `amount_period`, `engine_revision`, `schedule_sha256`,
+#'   `withdrawn`, `policy_references`, `source_ids`, any program amounts and
+#'   `estimated_benefit_usd`), then `calculation`, `submitted_inputs` and
+#'   `trace`. `reason_params` is a named list and `questions` a tibble with one
+#'   row per question (`field`, `unit`, `type`, `choices`, `code`, `question`,
+#'   `why`, `answer_state`), with no rows when none is needed. Missing values
+#'   are typed `NA`, lists are empty vectors, and `trace` is `NULL` unless
+#'   requested. Branch on `reason_code`, not on the `reason` text. Check
 #'   `status` before using the amount.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
 #' gcd_assess_benefit("wic_produce", state = "GA", as_of = "2027-01-01")
-gcd_assess_benefit <- function(benefit, ..., include_trace = FALSE) {
+#' gcd_assess_benefit("wic_produce", state = "GA", as_of = "2027-01-01",
+#'                    issued_package = "child", lang = "es")
+gcd_assess_benefit <- function(benefit, ..., include_trace = FALSE, lang = "en") {
   benefit <- benefit_id(benefit)
   if (!rlang::is_bool(include_trace)) benefit_error("Use a logical include_trace.")
+  lang <- benefit_lang(lang)
   facts <- list(...)
   schema <- benefit_schema(benefit, benefit_names(facts), FALSE)
   body <- benefit_facts(facts, schema, FALSE)
   body$include_trace <- include_trace
+  body$lang <- lang
   result <- benefit_post(benefit, "assess", body)
-  if (!is.list(result) || is.null(result$status)) benefit_bad_response()
-  result
+  if (!is.list(result) || is.null(names(result)) || is.null(result[["status"]])) {
+    benefit_bad_response()
+  }
+  benefit_assessment(benefit, result)
 }
 
-benefit_result <- function(records) {
-  money <- c("payment_standard_usd", "utility_allowance_usd", "owner_payment_usd",
-             "utility_reimbursement_usd", "estimated_benefit_usd")
-  references <- c("policy_references", "source_ids")
-  result <- c("status", "reason", "ruleset_id", "amount_period",
-              names(benefit_provenance_types), references, money)
-  # Different chunks can have different numbers of flattened child columns.
-  fields <- unique(unlist(lapply(records, names)))
-  fields <- c(setdiff(fields, result), intersect(result, fields))
-  records <- lapply(records, function(row) {
-    for (key in references) {
-      if (key == "policy_references" && !key %in% names(row)) next
-      refs <- row[[key]]
-      if (is_string(refs)) {
-        refs <- tryCatch(jsonlite::parse_json(refs), error = function(e) benefit_bad_response())
-      }
-      if (!is.list(refs) || !all(vapply(refs, is_string, logical(1)))) benefit_bad_response()
-      row[[key]] <- as.character(unlist(refs))
-    }
-    row
+benefit_text <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  if (!is_string(x)) benefit_bad_response()
+  x
+}
+
+benefit_flag <- function(x) {
+  if (is.null(x)) return(NA)
+  if (!rlang::is_bool(x)) benefit_bad_response()
+  x
+}
+
+benefit_amount <- function(x) {
+  if (is.null(x)) return(NA_real_)
+  if (!is.numeric(x) || length(x) != 1L || is.na(x)) benefit_bad_response()
+  as.double(x)
+}
+
+# A character vector, from a list of strings or the JSON text of one.
+benefit_strings <- function(x) {
+  if (is.null(x)) return(character())
+  if (is_string(x)) {
+    x <- tryCatch(jsonlite::parse_json(x), error = function(e) benefit_bad_response())
+  }
+  if (!is.list(x) || !is.null(names(x)) || !all(vapply(x, is_string, logical(1)))) {
+    benefit_bad_response()
+  }
+  as.character(unlist(x))
+}
+
+benefit_record <- function(x) {
+  if (is.null(x) || identical(x, list())) return(stats::setNames(list(), character()))
+  if (!is.list(x) || is.null(names(x))) benefit_bad_response()
+  x
+}
+
+benefit_questions <- function(x) {
+  if (is.null(x)) x <- list()
+  if (!is.list(x) || !is.null(names(x)) || !all(vapply(x, function(q) {
+    is.list(q) && !is.null(names(q))
+  }, logical(1)))) {
+    benefit_bad_response()
+  }
+  records <- lapply(x, function(q) {
+    record <- lapply(setdiff(benefit_question_columns, "choices"), function(key) {
+      benefit_text(q[[key]])
+    })
+    names(record) <- setdiff(benefit_question_columns, "choices")
+    choices <- q[["choices"]] %||% list()
+    if (!is.list(choices) && !is.atomic(choices)) benefit_bad_response()
+    record$choices <- as.character(unlist(choices))
+    record[benefit_question_columns]
   })
-  df <- records_to_tibble(records, fields, list_cols = references)
-  types <- c(case_id = "string", unit_zip = "string", ruleset_id = "string",
-             submitted_ruleset_id = "string", benefit_provenance_types,
-             stats::setNames(rep("number", length(money)), money))
-  apply_schema_types(df, types)
+  df <- records_to_tibble(records, benefit_question_columns, list_cols = "choices")
+  types <- setdiff(benefit_question_columns, "choices")
+  df <- apply_schema_types(df, stats::setNames(rep("string", length(types)), types))
+  df$choices <- lapply(df$choices, as.character)
+  df
+}
+
+benefit_assessment <- function(benefit, raw) {
+  submitted <- benefit_record(raw[["submitted_inputs"]])
+  trace <- raw[["trace"]]
+  if (!is.null(trace) && (!is.list(trace) || is.null(names(trace)))) benefit_bad_response()
+  case_id <- submitted[["case_id"]]
+  out <- list(case_id = if (is_string(case_id)) case_id else NA_character_)
+  for (key in c("status", "reason_code", "reason")) out[[key]] <- benefit_text(raw[[key]])
+  out["reason_params"] <- list(benefit_record(raw[["reason_params"]]))
+  out["questions"] <- list(benefit_questions(raw[["questions"]]))
+  for (key in c("ruleset_id", "amount_period", "engine_revision", "schedule_sha256")) {
+    out[[key]] <- benefit_text(raw[[key]])
+  }
+  out$withdrawn <- benefit_flag(raw[["withdrawn"]])
+  for (key in benefit_references) out[key] <- list(benefit_strings(raw[[key]]))
+  for (key in benefit_amounts(benefit)) out[[key]] <- benefit_amount(raw[[key]])
+  out["calculation"] <- list(benefit_strings(raw[["calculation"]]))
+  out["submitted_inputs"] <- list(submitted)
+  c(out, list(trace = trace))
+}
+
+# One estimate row with exactly the program's columns.
+benefit_row <- function(raw, columns) {
+  if (!is.list(raw) || is.null(names(raw))) benefit_bad_response()
+  row <- lapply(columns, function(key) {
+    value <- raw[[key]]
+    if (key %in% benefit_references) return(benefit_strings(value))
+    if (key == "withdrawn") return(benefit_flag(value))
+    if (endsWith(key, "_usd")) return(benefit_amount(value))
+    # reason_params and questions stay the API's JSON text: their shape varies.
+    benefit_text(value)
+  })
+  names(row) <- columns
+  row
+}
+
+benefit_result <- function(benefit, records) {
+  columns <- benefit_estimate_columns(benefit)
+  rows <- lapply(records, benefit_row, columns = columns)
+  df <- records_to_tibble(rows, columns, list_cols = benefit_references)
+  for (key in benefit_references) df[[key]] <- lapply(df[[key]], as.character)
+  apply_schema_types(df, benefit_estimate_types(benefit))
 }
 
 benefit_batches <- function(benefit, facts, data, typed, submit, single_batch = FALSE) {
   benefit <- benefit_id(benefit)
   keys <- benefit_names(facts)
   if (!is.null(data)) {
-    if (!is.data.frame(data) || !nrow(data)) {
+    if (!is.data.frame(data) || (single_batch && !nrow(data))) {
       benefit_error("Supply a data frame with at least one case.")
     }
     if (length(intersect(keys, benefit_names(data)))) {
@@ -356,6 +530,7 @@ benefit_batches <- function(benefit, facts, data, typed, submit, single_batch = 
   if (single_batch && n > 1000L) benefit_error("CSV export accepts at most 1,000 cases per call.")
   schema <- benefit_schema(benefit, c(keys, names(data)), typed)
   shared <- benefit_facts(facts, schema, typed)
+  if (!n) return(list())
   lapply(seq.int(1L, n, by = 1000L), function(first) {
     indices <- seq.int(first, min(n, first + 999L))
     rows <- lapply(indices, function(i) {
@@ -367,17 +542,19 @@ benefit_batches <- function(benefit, facts, data, typed, submit, single_batch = 
   })
 }
 
-estimate_cases <- function(benefit, facts, data, typed) {
+estimate_cases <- function(benefit, facts, data, typed, lang = "en") {
+  lang <- benefit_lang(lang)
   chunks <- benefit_batches(benefit, facts, data, typed, function(program, rows) {
-    values <- benefit_post(program, "estimate", list(rows = rows))
-    if (length(values) != length(rows) || !all(vapply(seq_along(rows), function(j) {
+    values <- benefit_post(program, "estimate", list(rows = rows), lang = lang)
+    if (!is.list(values) || !is.null(names(values)) || length(values) != length(rows) ||
+        !all(vapply(seq_along(rows), function(j) {
       row <- values[[j]]
       is.list(row) && all(c("status", "estimated_benefit_usd") %in% names(row)) &&
-        identical(rows[[j]]$case_id, row$case_id)
+        identical(rows[[j]][["case_id"]], row[["case_id"]])
     }, logical(1)))) benefit_bad_response()
     values
   })
-  benefit_result(do.call(c, chunks))
+  benefit_result(benefit_id(benefit), do.call(c, chunks))
 }
 
 #' Estimate One Georgia Benefit for One or Many Cases
@@ -386,23 +563,31 @@ estimate_cases <- function(benefit, facts, data, typed) {
 #' never caches requests or responses for estimates. For program-specific
 #' arguments use a shortcut such as [gcd_estimate_snap()] or
 #' [gcd_estimate_wic()]. Use [gcd_assess_benefit()] for missing facts.
+#' Results are estimates, not eligibility decisions.
 #'
 #' @inheritParams gcd_benefit_inputs
 #' @param ... Named facts. Without `data`, supply one case. With `data`,
 #'   these values apply to all rows and cannot duplicate column names.
 #' @param data Optional data frame with one row per case and only API
 #'   input columns. Use text for `case_id` and ZIP codes. Use list-columns
-#'   for nested records. Requests contain up to 1,000 rows each.
-#' @returns A tibble with submitted fields, `status`, `reason`, `ruleset_id`,
-#'   `amount_period`, a `source_ids` list-column and `estimated_benefit_usd`.
-#'   When reported, `engine_revision` identifies the running code,
-#'   `schedule_sha256` identifies the selected schedule, and `withdrawn` marks
-#'   its withdrawal status. The `policy_references` list-column holds supplemental URLs.
-#'   Rows retain input order. Voucher results also report the applicable payment
-#'   standard, utility allowance, owner payments and utility reimbursements.
-#'   Only `estimated` and `ineligible` resolve an
-#'   amount. For `needs_input`, `invalid_input` or `unavailable_rules`, keep
-#'   the amount missing. Never replace it with zero.
+#'   for nested records. Requests contain up to 1,000 rows each. A data
+#'   frame with no rows returns an empty result without a request.
+#' @param lang `"en"` (the default) or `"es"`: the language of the reason and
+#'   question text. Codes and amounts do not change.
+#' @returns A tibble with one row per case, in input order, and the same
+#'   columns and types on every call for a benefit: `case_id`, `status`,
+#'   `reason_code`, `reason`, `reason_params`, `questions`, `ruleset_id`,
+#'   `amount_period`, `engine_revision`, `schedule_sha256`, `withdrawn`,
+#'   `policy_references`, `source_ids`, any program amounts and
+#'   `estimated_benefit_usd`. Submitted facts are not repeated: join the
+#'   result to your cases by row order or `case_id`. `reason_params` and
+#'   `questions` are the API's JSON text. `policy_references` and
+#'   `source_ids` are list-columns of character vectors. Branch on
+#'   `reason_code`, not on the `reason` text. Voucher results add
+#'   `payment_standard_usd`, `utility_allowance_usd`, `owner_payment_usd`
+#'   and `utility_reimbursement_usd`. Only `estimated` and `ineligible`
+#'   resolve an amount. For `needs_input`, `invalid_input` or
+#'   `unavailable_rules`, keep the amount missing. Never replace it with zero.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -412,8 +597,8 @@ estimate_cases <- function(benefit, facts, data, typed) {
 #'                     issued_package = c("child", "pregnant"))
 #' gcd_estimate_wic(data = cases, state = "GA", as_of = "2027-01-01",
 #'                  substitution = "none")
-gcd_estimate_benefit <- function(benefit, ..., data = NULL) {
-  estimate_cases(benefit, list(...), data, typed = FALSE)
+gcd_estimate_benefit <- function(benefit, ..., data = NULL, lang = "en") {
+  estimate_cases(benefit, list(...), data, typed = FALSE, lang = lang)
 }
 
 #' Export Georgia Benefit Estimates as CSV
@@ -425,9 +610,12 @@ gcd_estimate_benefit <- function(benefit, ..., data = NULL) {
 #' @param spreadsheet_safe Logical. Use `TRUE` for a spreadsheet. The API
 #'   prefixes potentially formula-like text cells and headers with an
 #'   apostrophe. `FALSE` returns raw CSV.
-#' @returns A character string containing CSV in input order. Missing amounts
-#'   are blank. Source IDs and policy references are JSON arrays encoded as
-#'   text in their CSV fields.
+#' @returns A character string containing the API's CSV in input order.
+#'   Unlike [gcd_estimate_benefit()], it repeats the submitted facts, with
+#'   nested facts in numbered columns such as `children_1_age_band`, so its
+#'   columns depend on the cases. Missing amounts are blank.
+#'   `reason_params`, `questions`, `source_ids` and `policy_references` are
+#'   JSON text.
 #' @family benefits
 #' @export
 #' @examplesIf interactive()
@@ -435,10 +623,13 @@ gcd_estimate_benefit <- function(benefit, ..., data = NULL) {
 #'   "wic_produce", as_of = "2027-01-01", state = "GA",
 #'   issued_package = "child", substitution = "none", spreadsheet_safe = TRUE
 #' )
-gcd_estimate_benefit_csv <- function(benefit, ..., data = NULL, spreadsheet_safe = FALSE) {
+gcd_estimate_benefit_csv <- function(benefit, ..., data = NULL, spreadsheet_safe = FALSE,
+                                     lang = "en") {
   if (!rlang::is_bool(spreadsheet_safe)) benefit_error("Use a logical spreadsheet_safe.")
+  lang <- benefit_lang(lang)
   export <- function(program, rows) {
-    benefit_post(program, "estimate", list(rows = rows), spreadsheet_safe = spreadsheet_safe)
+    benefit_post(program, "estimate", list(rows = rows), spreadsheet_safe = spreadsheet_safe,
+                 lang = lang)
   }
   benefit_batches(benefit, list(...), data, typed = FALSE, submit = export, single_batch = TRUE)[[1L]]
 }
